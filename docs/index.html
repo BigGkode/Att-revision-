@@ -7,7 +7,7 @@ let state={seen:{},answers:{},drafts:{},reviews:{},history:[],settings:{}};try{l
 let current=null,stage=0,selected=null,checked=false,showModel=false,questionIndex=0,lessonPage=0;
 const root=document.getElementById("app"),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
-const btn=(s,action,cls="")=>'<button class="btn '+cls+'" onclick="'+action+'">'+s+'</button>';
+const btn=(s,action,cls="")=>'<button class="btn '+cls+'" onclick="'+esc(action)+'">'+s+'</button>';
 const topic=id=>TOPICS.find(t=>t.id===id);
 const due=t=>!state.reviews[t.id]||state.reviews[t.id].due<=Date.now();
 const dateText=ms=>new Date(ms).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
