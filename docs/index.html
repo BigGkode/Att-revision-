@@ -47,4 +47,55 @@ const PLAN=[
 ["Day 7","Targeted refresh","Revisit weak areas and key definitions; do short practice and rest before the exam."]
 ];
 function revisionPlan(){app.innerHTML='<h2>Seven-day revision plan</h2><p>Work through these in order, adjusting to the actual exam date.</p>'+PLAN.map((x,i)=>'<div class="card"><span class="tag">'+x[0]+'</span><h3>'+x[1]+'</h3><p>'+x[2]+'</p><label><input type="checkbox" '+(progress.plan?.[i]?'checked':'')+' onchange="progress.plan||={};progress.plan['+i+']=this.checked;save()"> Completed</label></div>').join('')+'<a class="btn" href="https://www.aat.org.uk/files/AAT-Level-3-Business-Awareness-SAMS.pdf" target="_blank" rel="noopener">Official AAT sample assessment ↗</a><button class="btn primary" onclick="home()">Home</button>'}
+
+/* Exam-readiness quality corrections */
+const ORIGINAL_START=start, ORIGINAL_FINISH=finish, ORIGINAL_HOME=home;
+let examClock=null;
+function stopClock(){if(examClock){clearInterval(examClock);examClock=null}}
+function remainingMs(){return session?.limit?Math.max(0,session.limit-(Date.now()-session.start)):null}
+start=function(type,arg){
+ stopClock();ORIGINAL_START(type,arg);
+ if(!session)return;
+ // Rebuild a stable question order; never use a random comparator in Array.sort.
+ let ids=Q.map((_,i)=>i);
+ let seed=(type==="mock"?1000+Number(arg):type==="topic"?2000+TOPICS.indexOf(arg):3000+Math.floor(Date.now()/1000))>>>0;
+ function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+ for(let i=ids.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+ if(type==="topic")ids=ids.filter(i=>Q[i].topic===arg);
+ if(type==="diagnostic")ids=TOPICS.flatMap(t=>ids.filter(i=>Q[i].topic===t).slice(0,4));
+ if(type==="quick")ids=ids.slice(0,10);
+ if(type==="mock")ids=ids.slice(0,40);
+ session.ids=ids;session.pos=0;session.answers={};session.revealed={};
+ session.optionOrders={};
+ ids.forEach(i=>{const o=[0,1,2,3];for(let j=3;j>0;j--){let k=Math.floor(random()*(j+1));[o[j],o[k]]=[o[k],o[j]]}session.optionOrders[i]=o});
+ session.start=Date.now();
+ if(type==="mock"){session.limit=3600000;examClock=setInterval(()=>{if(!session||session.type!=="mock"){stopClock();return}if(remainingMs()===0){stopClock();finish();return}const el=document.getElementById("countdown");if(el){let sec=Math.ceil(remainingMs()/1000);el.textContent=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0")}},1000)}
+ renderQuestion();
+};
+renderQuestion=function(){
+ if(!session)return;const z=session;if(z.limit&&remainingMs()===0){finish();return}
+ const i=z.ids[z.pos],q=Q[i],order=z.optionOrders[i]||[0,1,2,3],ans=z.answers[i],checked=!!z.revealed[i],mock=z.type==="mock";
+ const left=z.limit?Math.ceil(remainingMs()/1000):null;
+ app.innerHTML='<div class="row"><span class="tag">'+escapeHtml(q.topic)+'</span><span class="pill">'+(z.pos+1)+' / '+z.ids.length+'</span></div><div class="meter" style="margin:14px 0"><div class="fill" style="width:'+((z.pos+1)/z.ids.length*100)+'%"></div></div>'+
+ (left!==null?'<p class="tiny">Time remaining: <strong id="countdown">'+Math.floor(left/60)+':'+String(left%60).padStart(2,"0")+'</strong></p>':'')+
+ '<div class="card"><h2>'+escapeHtml(q.q)+'</h2>'+order.map((original,j)=>'<button class="btn choice '+(ans===original?'selected ':'')+(checked&&original===q.answer?'correct':checked&&ans===original&&original!==q.answer?'wrong':'')+'" onclick="choose('+original+')" '+(checked?'disabled':'')+'><strong>'+String.fromCharCode(65+j)+'.</strong> '+escapeHtml(q.options[original])+'</button>').join('')+
+ (checked?'<div class="feedback '+(ans===q.answer?'':'bad')+'"><strong>'+(ans===q.answer?'Correct':'Correct answer: '+String.fromCharCode(65+order.indexOf(q.answer)))+'</strong><div>'+escapeHtml(q.why)+'</div></div>':'')+'</div>'+
+ (!mock&&!checked?'<button class="btn primary" '+(ans===undefined?'disabled':'')+' onclick="reveal()">Check answer</button>':'')+
+ '<div class="nav"><button class="btn" '+(z.pos===0?'disabled':'')+' onclick="move(-1)">← Previous</button><button class="btn primary" onclick="'+(z.pos===z.ids.length-1?'confirmFinish()':'move(1)')+'">'+(z.pos===z.ids.length-1?'Finish and mark':'Next →')+'</button></div>'+
+ '<button class="btn secondary" onclick="if(confirm(\'Leave this test? Unfinished answers will not be saved.\'))home()">Exit to Home</button>';
+};
+function confirmFinish(){if(!session)return;const missing=session.ids.filter(i=>session.answers[i]===undefined).length;if(missing&&!confirm(missing+' questions unanswered. Finish anyway?'))return;finish()}
+finish=function(){stopClock();ORIGINAL_FINISH()};
+home=function(){stopClock();ORIGINAL_HOME();const msg=app.querySelector(".notice");if(msg)msg.insertAdjacentHTML("beforebegin",'<button class="btn" onclick="cheatSheet()">📌 Final revision essentials</button>')};
+function cheatSheet(){
+ const sections=[
+ ["Structures and governance","Sole trader: unlimited liability. Company: separate legal person, generally limited shareholder liability. Directors manage; shareholders own. Functional, divisional and matrix structures; centralised vs decentralised decisions; span of control. Working capital for short-term needs; loans create repayment commitments."],
+ ["Environment and performance","PESTLE: Political, Economic, Social, Technological, Legal, Environmental. SWOT: internal Strengths/Weaknesses; external Opportunities/Threats. Demand can shift with income or preferences; changes in own price normally move along the curve. Sustainability affects costs, reputation and stakeholders."],
+ ["Ethics and compliance","Five principles: integrity, objectivity, professional competence and due care, confidentiality, professional behaviour. Threats: self-interest, self-review, advocacy, familiarity, intimidation. Apply safeguards, record concerns and escalate under policy. AML: customer due diligence, reporting and avoiding tipping off."],
+ ["Technology and data","Cloud systems enable access and integration but require access controls, backups and cyber safeguards. MFA, least privilege, phishing awareness and secure handling of personal data. Big data: volume, velocity, variety, veracity, value. Blockchain is a distributed ledger."],
+ ["Communication and risk","Match charts to purpose: line for trends, bar for comparisons, pie for simple proportions. State evidence, impact and recommendation. TARA: Transfer, Accept, Reduce, Avoid. Strategic risks affect long-term objectives; operational risks affect routine processes."],
+ ["Written-answer technique","For each mark, aim for a distinct relevant point. Identify the issue, explain its business effect, and propose a practical action. Use scenario details and show workings. Do not confuse a model answer with guaranteed marks."]
+ ];
+ app.innerHTML='<h2>Final revision essentials</h2><p class="muted">Quick reminders, not a substitute for the full syllabus or official AAT sample assessment.</p>'+sections.map(x=>'<div class="card"><h3>'+x[0]+'</h3><p>'+x[1]+'</p></div>').join('')+'<button class="btn primary" onclick="home()">Home</button>';
+}
 home();</script></body></html>
