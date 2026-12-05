@@ -83,7 +83,7 @@
     out+='</fieldset>';
     if(stored){
       const right=stored.choice===q.answer;
-      out+='<div class="feedback '+(right?'success':'review')+'" role="status"><strong>'+(right?'Correct — here is why.':'Not quite — learn from this.')+'</strong><p><b>Best answer:</b> '+esc(q.options[q.answer])+'</p><p>'+esc(q.reason)+'</p>'+(right?'':'<p>Your chosen statement does not fit these facts as well as the best answer. Read the distinction above before moving on.</p>')+'</div>'+button('Try this question again','retry',{secondary:true,choice:num});
+      out+='<div class="feedback '+(right?'success':'review')+'" role="status"><strong>'+(right?'Correct — here is why.':'Not quite — learn from this.')+'</strong><p><b>Best answer:</b> '+esc(q.options[q.answer])+'</p><p>'+esc(q.reason)+'</p>'+(right?'':'<p><b>Why your choice is incorrect:</b> '+esc((q.wrong&&q.wrong[stored.choice])||'This option does not match the facts given in the question.')+'</p>')+'</div>'+button('Try this question again','retry',{secondary:true,choice:num});
     }else out+='<p class="helper">Choose an option. You will see the correct answer and an explanation immediately.</p>';
     out+='</section>';
     return out;
