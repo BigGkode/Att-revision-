@@ -5,7 +5,7 @@
   const root=document.getElementById('app');
   const modules=COURSE.topics;
   const byId=id=>modules.find(t=>t.id===id);
-  const clean=()=>({current:modules[0].id,step:0,completed:{},answers:{},drafts:{},revealed:{},started:{},updated:Date.now()});
+  const clean=()=>({current:modules[0].id,step:0,completed:{},answers:{},drafts:{},revealed:{},started:{},positions:{},updated:Date.now()});
   let state=clean();
   try {
     const saved=JSON.parse(localStorage.getItem(KEY)||'null');
@@ -28,7 +28,7 @@
   function home(){
     const p=progress();
     const next=byId(state.current)&&!state.completed[state.current]?byId(state.current):modules.find(t=>!state.completed[t.id]);
-    const idx=next?Math.min(state.step||0,steps(next)-1):0;
+    const idx=next?Math.min((state.positions&&state.positions[next.id])||0,steps(next)-1):0;
     let output='<section class="hero"><div class="eyebrow">YOUR REVISION COURSE</div><h1>Understand it.<br>Then use it.</h1><p>Clear explanations, genuine business examples, questions with feedback and independent exam-style practice.</p><div class="hero-actions">'+(next?button((state.started[next.id]?'Continue: ':'Start: ')+next.title,'open',{id:next.id,step:state.started[next.id]?idx:0}):button('Review a topic','open',{id:modules[0].id,step:0}))+'</div></section>';
     output+='<section class="overview" aria-label="Course progress"><div><strong>'+p.finished+' <small>/ 15 topics</small></strong><span>completed</span></div><div class="overview-main"><div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p.percent+'" aria-label="Topics completed"><div style="width:'+p.percent+'%"></div></div><span>'+p.percent+'% of topics completed</span></div></section>';
     output+='<div class="section-title"><h2>Choose a topic</h2><p>Five learning outcomes · 15 focused chapters</p></div>';
@@ -38,7 +38,7 @@
       ts.forEach(t=>{
         const done=!!state.completed[t.id],begun=!!state.started[t.id];
         const label=done?'Review':begun?'Continue':'Start';
-        output+='<button type="button" class="topic" data-action="open" data-id="'+esc(t.id)+'" data-step="'+(done?0:t.id===state.current?state.step||0:0)+'"><span class="topic-no">'+esc(t.id)+'</span><span class="topic-main"><strong>'+esc(t.title)+'</strong><small>'+t.concepts.length+' syllabus points</small></span><span class="topic-state">'+(done?'✓ Completed':label+' →')+'</span></button>';
+        output+='<button type="button" class="topic" data-action="open" data-id="'+esc(t.id)+'" data-step="'+(done?0:(state.positions&&state.positions[t.id])||0)+'"><span class="topic-no">'+esc(t.id)+'</span><span class="topic-main"><strong>'+esc(t.title)+'</strong><small>'+t.concepts.length+' syllabus points</small></span><span class="topic-state">'+(done?'✓ Completed':label+' →')+'</span></button>';
       });
       output+='</div></section>';
     });
@@ -108,9 +108,9 @@
     const route=readRoute(),t=byId(route.id);
     if(!t)return home();
     const s=Math.max(0,Math.min(route.step,steps(t)-1)),n=count(t),total=steps(t),which=phase(t,s),q=s-n,answered=(q===0||q===1)&&state.answers[t.id+':'+q],key=responseKey(t,s===n+2?'apply':'exam'),revealed=!!state.revealed[key];
-    state.current=t.id;state.step=s;state.started[t.id]=true;save();
+    state.current=t.id;state.step=s;state.started[t.id]=true;if(!state.positions)state.positions={};state.positions[t.id]=s;save();
     let out='<div class="chapter"><div class="chapter-top"><button type="button" class="back-home" data-action="home">← All topics</button><div class="chapter-meta">TOPIC '+esc(t.id)+' <span>·</span> '+esc(which)+' <span>·</span> '+(s+1)+'/'+total+'</div><h1>'+esc(t.title)+'</h1><div class="progress-track" role="progressbar" aria-label="Topic steps completed" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+(s+1)+'"><div style="width:'+Math.round((s+1)*100/total)+'%"></div></div><div class="stage-line"><span'+(which==='Learn'?' class="active"':'')+'>Learn</span><span'+(which==='Check'?' class="active"':'')+'>Check</span><span'+(which==='Apply'?' class="active"':'')+'>Apply</span><span'+(which==='Exam'?' class="active"':'')+'>Exam</span></div></div>';
-    out+='<main id="lesson-content">'+(s<n?learn(t,s):s<n+2?quiz(t,s):writing(t,s===n+2?'apply':'exam'))+'</main>';
+    out+='<section id="lesson-content">'+(s<n?learn(t,s):s<n+2?quiz(t,s):writing(t,s===n+2?'apply':'exam'))+'</section>';
     const ready=s<n|| (s<n+2?!!answered:revealed);
     const label=s<n?(s===n-1?'Check what you know':'Next lesson'):s<n+2?(s===n+1?'Apply to a business':'Next question'):s===n+2?'Try an exam-style question':'Finish this topic';
     out+='<div class="lesson-navigation">'+button('← Previous',s===0?'home':'previous',{secondary:true})+button(label,s===total-1?'complete':'next',{disabled:!ready})+'</div>';
@@ -129,10 +129,10 @@
   function draw(){
     const route=readRoute();
     document.title=(route.page==='topic'?byId(route.id).title+' · ':'')+'AAT Business Awareness | Revision';
-    root.innerHTML=header()+'<div class="shell">'+(notice?'<div class="notice" role="status">'+esc(notice)+'</div>':'')+(route.page==='topic'?chapter():route.page==='guide'?guide():home())+'</div>'+footer();
+    root.innerHTML=header()+'<main class="shell">'+(notice?'<div class="notice" role="status">'+esc(notice)+'</div>':'')+(route.page==='topic'?chapter():route.page==='guide'?guide():home())+'</main>'+footer();
   }
   function to(hash){if(window.location.hash===hash){draw();window.scrollTo(0,0);}else window.location.hash=hash;}
-  function jump(id,step){const t=byId(id);if(!t)return;state.current=id;state.step=Math.max(0,Math.min(Number(step)||0,steps(t)-1));state.started[id]=true;save();to('#/topic/'+id+'/'+state.step);}
+  function jump(id,step){const t=byId(id);if(!t)return;state.current=id;state.step=Math.max(0,Math.min(Number(step)||0,steps(t)-1));state.started[id]=true;if(!state.positions)state.positions={};state.positions[id]=state.step;save();to('#/topic/'+id+'/'+state.step);}
   function react(e){
     const trigger=e.target.closest('[data-action]');
     if(!trigger||!root.contains(trigger))return;
