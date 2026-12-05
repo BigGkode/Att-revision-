@@ -23,7 +23,16 @@
 .control-instruction{font-size:.87rem;color:var(--muted);margin:0 0 12px}
 .format-row{border:0;padding:0;margin:0 0 17px;min-width:0}
 .format-row legend{font-size:.92rem;font-weight:730;color:var(--ink);line-height:1.55;margin-bottom:8px;padding:0;width:100%}
-.tf-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tf-table{width:100%;border-collapse:collapse;margin:0 0 16px;table-layout:fixed}
+.tf-table caption{text-align:left;margin-bottom:8px;color:var(--muted);font-size:.9rem}
+.tf-table th,.tf-table td{border:1px solid var(--line);padding:0}
+.tf-table thead th{background:#edf6f5;padding:9px 4px;font-size:.85rem}
+.tf-table thead th:first-child{text-align:left;padding-left:10px}
+.tf-table thead th:not(:first-child){width:clamp(45px,12vw,76px)}
+.tf-table tbody th{text-align:left;padding:9px 10px;font-size:.9rem;font-weight:600;overflow-wrap:break-word}
+.tf-choice{display:grid;place-items:center;min-height:44px;cursor:pointer}
+.tf-choice:has(input:checked){background:#dff2ee}
+.tf-choice input{width:18px;height:18px;margin:0;accent-color:var(--teal)}
 .selection-options{display:grid;gap:8px}
 .answer-tile{border:1px solid #c9d9dd;border-radius:7px;background:#fff;min-height:45px;padding:10px 12px;display:flex;align-items:center;gap:9px;cursor:pointer;font-size:.9rem;line-height:1.4}
 .answer-tile:has(input:checked){border-color:var(--teal);background:#e7f6f2;font-weight:730}
@@ -158,5 +167,5 @@ html{-webkit-text-size-adjust:100%}
 <script src="./aat.js?v=20261205examflow1"></script>
 <script src="./acorn.js?v=20261205examflow1"></script>
 <script src="./formats.js?v=20261205examflow1"></script>
-<script src="./reviewer.js?v=20261205examflow1"></script>
+<script src="./reviewer.js?v=20261205examtable1"></script>
 </body></html>

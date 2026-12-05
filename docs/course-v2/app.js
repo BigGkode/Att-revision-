@@ -26,13 +26,9 @@
   function footer(){return '<footer class="foot"><p>Independent revision resource, not endorsed by AAT. Progress is stored on this browser only.</p>'+button('Manage saved data','settings',{quiet:true})+'</footer>';}
   function progress(){const finished=modules.filter(t=>state.completed[t.id]).length;return {finished,percent:Math.round(finished/modules.length*100)};}
   function home(){
-    const p=progress();
     const next=byId(state.current)&&!state.completed[state.current]?byId(state.current):modules.find(t=>!state.completed[t.id]);
     const idx=next?Math.min((state.positions&&state.positions[next.id])||0,steps(next)-1):0;
     let output='<section class="hero"><div class="eyebrow">YOUR REVISION COURSE</div><h1>Understand it.<br>Then use it.</h1><p>Clear explanations, genuine business examples, questions with feedback and independent exam-style practice.</p><div class="hero-actions">'+(next?button((state.started[next.id]?'Continue: ':'Start: ')+next.title,'open',{id:next.id,step:state.started[next.id]?idx:0}):button('Review a topic','open',{id:modules[0].id,step:0}))+'</div></section>';
-    output+='<section class="resource-strip"><strong>Both exam papers reviewed, question by question</strong><p>Official AAT sample and Acorn mock: every assessed part, model answer, examiner-style notes and page references.</p>'+button('Open both paper reviews','papers')+'</section>';
-    output+='<section class="save-management"><div><strong>Your saved learning and exam work</strong><p>Review progress or clear one topic, stage, paper, task or question without deleting everything.</p></div>'+button('Manage saved work','settings',{secondary:true})+'</section>';
-    output+='<section class="overview" aria-label="Course progress"><div><strong>'+p.finished+' <small>/ 15 topics</small></strong><span>completed</span></div><div class="overview-main"><div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p.percent+'" aria-label="Topics completed"><div style="width:'+p.percent+'%"></div></div><span>'+p.percent+'% of topics completed</span></div></section>';
     output+='<div class="section-title"><h2>Choose a topic</h2><p>Five learning outcomes · 15 focused chapters</p></div>';
     COURSE.outcomes.forEach((lo,i)=>{
       let ts=modules.filter(t=>t.lo===i+1);
@@ -144,9 +140,9 @@ function shuffle(q,seedText){
     return !!(p.drafts[k]||'').trim()||Object.values(p.responses[k]||{}).some(v=>v!==''&&v!=='0')||!!p.viewed[k];
   }
   function settings(){
-    const p=paperSaved(),total=modules.filter(t=>state.completed[t.id]).length;
+    const p=paperSaved(),course=progress();
     let out='<div class="settings-page"><div class="eyebrow">YOUR DATA · THIS DEVICE</div><h1>Saved work and settings</h1><p class="settings-intro">Choose exactly what to clear. Learning and exam-paper responses are kept separately. Nothing will be deleted without your confirmation.</p>';
-    out+='<div class="settings-overview"><div><strong>'+total+' of 15</strong><span>teaching chapters completed</span></div><div><strong>'+Object.keys(p.drafts).filter(k=>(p.drafts[k]||'').trim()).length+' written</strong><span>paper responses saved</span></div></div>';
+    out+='<div class="settings-overview"><div><strong>'+course.finished+' of '+modules.length+'</strong><span>teaching chapters completed</span><div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="'+modules.length+'" aria-valuenow="'+course.finished+'" aria-label="Topics completed"><div style="width:'+course.percent+'%"></div></div></div><div><strong>'+Object.keys(p.drafts).filter(k=>(p.drafts[k]||'').trim()).length+' written</strong><span>paper responses saved</span></div></div>';
     out+='<section class="settings-section"><div class="section-title"><h2>Learning course</h2><p>Reset a whole learning outcome, a topic or a single stage.</p></div>'+resetButton('Clear entire learning course','course-all','','all 15 learning chapters');
     COURSE.outcomes.forEach((lo,i)=>{
       const ts=modules.filter(t=>t.lo===i+1);

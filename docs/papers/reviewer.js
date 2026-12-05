@@ -24,7 +24,7 @@ let h='<div class="banner exam-hero"><div class="eyebrow" style="color:#8fdfd2">
 h+='<div class="paper-options">';
 for(const p of [a,b]){
 const seen=p.tasks.flatMap(t=>t.questions).filter(q=>progress.viewed[key(p.id,q.ref)]).length;
-h+='<section class="paper-card"><div class="eyebrow">'+(p.id==='aat'?'OFFICIAL AAT SAMPLE':'INDEPENDENT MOCK')+'</div><h2>'+esc(p.title)+'</h2><p>'+esc(p.version)+'</p><p><strong>7 tasks · 100 marks · '+totalParts(p)+' assessed parts</strong></p><p class="small">'+seen+'/'+totalParts(p)+' marking guides viewed</p><a class="btn" href="'+href(p.id,progress.last&&progress.last.paper===p.id?progress.last.task:1,progress.last&&progress.last.paper===p.id?resumeIndex(p.id,progress.last.task):1)+'">'+(progress.last&&progress.last.paper===p.id?'Continue where you left off →':'Review this paper →')+'</a></section>';
+h+='<section class="paper-card"><div class="eyebrow">'+(p.id==='aat'?'OFFICIAL AAT SAMPLE':'INDEPENDENT MOCK')+'</div><h2>'+esc(p.title)+'</h2><p>'+esc(p.version)+'</p><p><strong>7 tasks · 100 marks · '+totalParts(p)+' assessed parts</strong></p><p class="small">'+seen+'/'+totalParts(p)+' model answers viewed</p><a class="btn" href="'+href(p.id,progress.last&&progress.last.paper===p.id?progress.last.task:1,progress.last&&progress.last.paper===p.id?resumeIndex(p.id,progress.last.task):1)+'">'+(progress.last&&progress.last.paper===p.id?'Continue where you left off →':'Review this paper →')+'</a></section>';
 }
 h+='</div><details class="reference-details"><summary>About these answers and marking notes</summary><p>The official sample includes AAT answers and marking guidance. The mock has its publisher’s own solutions. Our short examiner-style notes explain the supplied marking points; they are not official examiner comments. Where a key appears outdated or inconsistent, the warning remains visible on that question.</p></details>';
 h+='<details class="reference-details warning-detail"><summary>Important answer-key cautions</summary><p>Some printed answers are outdated or questionable. The relevant question displays a clear caution.</p><ul>';
@@ -43,15 +43,67 @@ else h+='<p class="small">For the original Acorn question wording and marked sol
 return h;
 }
 
-function markingPoints(notes){return notes.split(/(?<=[.!?])\s+(?=[A-Z(])/g).filter(Boolean).map(note=>'<li>'+esc(note)+'</li>').join('');}
+// Keep context in the prompt and let the controls display the claims and choices.
+const shorterPrompts={
+ 'aat:1(a)':'Business ownership and legal identity',
+ 'aat:1(b)(ii)':'Management structures and decision-making',
+ 'aat:1(c)(ii)':'At HTR private school, who is most directly affected by which teaching facilities are upgraded?',
+ 'aat:1(c)(iv)':'Which is a duty of the board of directors?',
+ 'aat:1(d)(iii)':'What are the benefits of principles-based ethics?',
+ 'aat:1(e)(i)':'Match each risk to its safeguard.',
+ 'aat:1(e)(ii)':'When may confidential client data be disclosed without express consent?',
+ 'aat:2(b)':'Match each technology to its use.',
+ 'aat:2(c)(i)':'Responsibilities for company accounts',
+ 'aat:3(a)(i)':'Which are features of cloud accounting?',
+ 'aat:3(e)':'Which are UK GDPR principles?',
+ 'aat:3(g)':'Characteristics of services',
+ 'aat:3(h)':'Sources of finance',
+ 'aat:5(b)(ii)':'Types of sustainability',
+ 'aat:7(c)(ii)':'Match each use of Zedsa’s loyalty data to a big-data V.',
+ 'aat:7(c)(iv)':'Quality of loyalty data',
+ 'aat:7(d)':'Which information does Finance get from HR?',
+ 'acorn:1(a)':'Characteristics of charities',
+ 'acorn:1(b)':'Shareholders and company obligations',
+ 'acorn:1(d)':'Which manager should handle each query?',
+ 'acorn:1(e)':'Professional ethics principles',
+ 'acorn:1(f)':'Use the publisher’s convention for internal and external stakeholders.',
+ 'acorn:2(c)':'Characteristics of public organisations',
+ 'acorn:2(d)':'What was the historical statutory size limit for a general partnership?',
+ 'acorn:2(e)':'Types of cyberattack',
+ 'acorn:3(a)':'What are the effects of a wide span of control?',
+ 'acorn:3(b)':'Types of organisational structure',
+ 'acorn:3(c)':'Which controls enforce GDPR storage limitation?',
+ 'acorn:3(e)':'Which cloud-accounting claims does the mock accept?',
+ 'acorn:3(g)':'Accounting technology',
+ 'acorn:5(a)':'For the beef market, predict price and quantity. Assume other factors stay constant.',
+ 'acorn:6(b)':'Which information characteristics would a fully digital sales and accounts system improve most?',
+ 'acorn:7(a)':'Choose a TARA response for each risk facing sports-car manufacturer HH.',
+ 'acorn:7(b)':'Big-data characteristics in a self-driving car',
+ 'acorn:7(c)':'Which are longer-term strategic threats to HH?',
+ 'acorn:7(d)':'Risk and uncertainty'
+};
+// Surface marking rules only where a missing link or allocation can cost marks.
+const essentialMarking={
+ 'aat:2(a)(ii)':['Up to 2 marks per threat: one for the action and one for explaining how it helps.'],
+ 'aat:4(b)':['Up to 3 marks for the process, 2 for offences and 2 for layering, capped at 6 overall.'],
+ 'aat:6(a)':['For 8–10 marks, compare rising and falling trends and link the table and charts.','Support the forecast with figures and qualify it.'],
+ 'acorn:2(a)(ii)':['Each threat and its matching mitigation earn one mark apiece.'],
+ 'acorn:6(a)(iv)':['Each matched risk and control can earn 2 marks.']
+};
 function answerControls(pid,q){
  const f=formFor(pid,q.ref),k=key(pid,q.ref),r=progress.responses[k]||{},qid=idFor(pid,q.ref);
  if(!f)return '';
- const choice=(part,value,label,type)=>'<label class="answer-tile"><input type="'+type+'" data-structured-key="'+esc(k)+'" data-part="'+part+'" name="input-'+esc(qid)+'-'+part+'" value="'+esc(value)+'"'+(r[String(part)]===String(value)?' checked':'')+'><span>'+esc(label)+'</span></label>';
- let h='<div class="structured-exam" data-form-for="'+esc(k)+'"><div class="answer-label">Answer in the same format as the paper</div>';
+ const input=(part,value,type,labelledBy)=>'<input type="'+type+'" data-structured-key="'+esc(k)+'" data-part="'+part+'" name="input-'+esc(qid)+'-'+part+'" value="'+esc(value)+'"'+(labelledBy?' aria-labelledby="'+esc(labelledBy)+'"':'')+(r[String(part)]===String(value)?' checked':'')+'>';
+ const choice=(part,value,label,type)=>'<label class="answer-tile">'+input(part,value,type)+'<span>'+esc(label)+'</span></label>';
+ let h='<div class="structured-exam" data-form-for="'+esc(k)+'">';
  if(f.type==='truefalse'){
-    h+='<p class="control-instruction">Select True or False for every statement.</p>';
-    f.rows.forEach((row,i)=>{h+='<fieldset class="format-row"><legend>'+esc(row.label)+'</legend><div class="tf-options">'+choice(i,'True','True','radio')+choice(i,'False','False','radio')+'</div></fieldset>';});
+    const trueId=qid+'-true',falseId=qid+'-false';
+    h+='<table class="tf-table"><caption>Select True or False for each statement.</caption><thead><tr><th scope="col">Statement</th><th scope="col" id="'+esc(trueId)+'">True</th><th scope="col" id="'+esc(falseId)+'">False</th></tr></thead><tbody>';
+    f.rows.forEach((row,i)=>{
+      const rowId=qid+'-statement-'+i;
+      h+='<tr><th scope="row" id="'+esc(rowId)+'">'+esc(row.label)+'</th><td><label class="tf-choice">'+input(i,'True','radio',rowId+' '+trueId)+'</label></td><td><label class="tf-choice">'+input(i,'False','radio',rowId+' '+falseId)+'</label></td></tr>';
+    });
+    h+='</tbody></table>';
  }else if(f.type==='single'){
     h+='<fieldset class="format-row"><legend>Choose ONE answer</legend><div class="selection-options">';
     f.options.forEach((o,i)=>{h+=choice(0,String(i),o,'radio');});h+='</div></fieldset>';
@@ -77,20 +129,20 @@ function formScore(f,values){
      const v=values[String(i)]||'';
      if(!v)complete=false;
      if(v===row.answer)correct++;
-     answers.push({label:row.label,expected:row.answer,actual:v});
+     answers.push({expected:row.answer,actual:v});
    });
  }else if(f.type==='single'){
    total=1;
    let v=values['0']||'';
    if(!v)complete=false;
    if((f.accept||[f.answer]).includes(Number(v)))correct=1;
-   answers.push({label:'Your choice',expected:(f.accept||[f.answer]).map(i=>f.options[i]).join(' OR '),actual:v?f.options[Number(v)]:''});
+   answers.push({expected:(f.accept||[f.answer]).map(i=>f.options[i]).join(' OR '),actual:v?f.options[Number(v)]:''});
  }else if(f.type==='multiple'){
    total=f.answers.length;
    let selected=f.options.map((_,i)=>i).filter(i=>values[String(i)]==='1');
    if(selected.length!==total)complete=false;
    correct=selected.filter(i=>f.answers.includes(i)).length;
-   answers.push({label:'Correct selections',expected:f.answers.map(i=>f.options[i]).join(' · '),actual:selected.map(i=>f.options[i]).join(' · ')});
+   answers.push({expected:f.answers.map(i=>f.options[i]).join(' · '),actual:selected.map(i=>f.options[i]).join(' · ')});
  }
  return {correct,total,complete,answers};
 }
@@ -99,31 +151,31 @@ function answerFeedback(pid,q){
  if(!score.complete)return '<p class="check-incomplete">Complete all '+(f.type==='multiple'?score.total+' selections':'questions')+' before checking your response.</p>';
  let h='<div class="marked-answer"><strong>'+score.correct+' of '+score.total+' answer choices match the published key</strong>';
  if(q.issue)h+='<p class="check-warning">This paper has a flagged answer-key issue. The score reflects its printed key, not a recommendation to memorise an outdated rule.</p>';
- h+='<ul class="quick-points">'+quickPoints(q.examiner,2)+'</ul>';
- if(score.correct===score.total)h+='<p>Correct selections. Open the model answer for the full explanation.</p>';
- else{
- h+='<p>Compare your answer with the key. Then read the model explanation to understand why.</p><ul class="check-detail">';
- score.answers.forEach(a=>h+='<li><b>'+esc(a.label)+'</b><span>Published answer: '+esc(a.expected)+'</span></li>');
+ if(score.correct!==score.total){
+ h+='<ul class="check-detail">';
+ score.answers.forEach((a,i)=>{
+   if(a.actual===a.expected)return;
+   const row=f.type==='truefalse'||f.type==='match';
+   h+='<li><span>'+(row?'Row '+(i+1)+' · ':'')+'Published answer: '+esc(a.expected)+'</span></li>';
+ });
  h+='</ul>';
  }
  h+='</div>';return h;
 }
 
-function quickPoints(notes,limit=3){
-  return notes.split(/(?<=[.!?])\s+(?=[A-Z(])/g).map(s=>s.trim()).filter(Boolean).slice(0,limit).map(v=>'<li>'+esc(v)+'</li>').join('');
-}
 function question(pid,t,q,i){
   const k=key(pid,q.ref),draft=progress.drafts[k]||'',source=papers[pid],qid=idFor(pid,q.ref),hasForm=!!formFor(pid,q.ref);
   let h='<section class="question exam-single" id="'+esc(qid)+'" data-question="'+esc(k)+'">';
-  h+='<div class="single-question-heading"><div class="question-info"><span class="qref">'+esc(q.ref)+'</span><span>'+q.marks+' '+(q.marks===1?'mark':'marks')+'</span><span>Source p. '+q.page+'</span></div><h2>'+esc(q.focus)+'</h2></div>';
+  h+='<div class="single-question-heading"><div class="question-info"><span class="qref">'+esc(q.ref)+'</span><span>'+q.marks+' '+(q.marks===1?'mark':'marks')+'</span></div><h2>'+esc(shorterPrompts[k]||q.focus)+'</h2></div>';
   h+='<div class="question-body">';
   if(q.issue){const link=verifyLinks[k];h+='<div class="source-warning"><strong>Answer-key caution</strong><p>'+esc(q.issue)+'</p>'+(link?'<p style="margin-top:8px"><a href="'+esc(link[1])+'" target="_blank" rel="noopener noreferrer">'+esc(link[0])+' ↗</a></p>':'')+'</div>';}
   h+='<div class="work-grid"><div class="response-pane">';
   if(hasForm)h+=answerControls(pid,q);
   else h+='<label class="answer-label" for="draft-'+esc(k)+'">Your answer</label><textarea id="draft-'+esc(k)+'" data-draft="'+esc(k)+'" rows="5" spellcheck="true" placeholder="Use the scenario facts, explain the issue and support your conclusion.">'+esc(draft)+'</textarea><p class="saved">Saved as you type · Compare with the model when ready</p>';
-  h+='</div><div class="model-pane"><details class="reveal" data-reveal="'+esc(k)+'"'+(progress.viewed[k]?' open':'')+'><summary>Marking guide · Key points</summary><div class="answer">';
-  h+='<strong>What earns marks</strong><ul class="marking-notes">'+markingPoints(q.examiner)+'</ul>';
-  h+='<details class="full-model"><summary>Full model answer</summary><p>'+esc(q.model)+'</p></details></div></details>';
+  h+='</div><div class="model-pane"><details class="reveal" data-reveal="'+esc(k)+'"'+(progress.viewed[k]?' open':'')+'><summary>Model answer</summary><div class="answer">';
+  h+='<p>'+esc(q.model)+'</p>';
+  if(essentialMarking[k])h+='<strong>Key points</strong><ul class="marking-notes">'+essentialMarking[k].map(note=>'<li>'+esc(note)+'</li>').join('')+'</ul>';
+  h+='</div></details>';
   h+='</div></div>';
   h+='<div class="question-foot"><div class="qsource">';
   if(source.pdf){h+='<a href="'+esc(source.pdf)+'#page='+q.page+'" target="_blank" rel="noopener noreferrer">Original question ↗</a>'+(q.dataPage?'<a href="'+esc(source.pdf)+'#page='+q.dataPage+'" target="_blank" rel="noopener noreferrer">Source data ↗</a>':'')+'<a href="'+esc(source.pdf)+'#page='+q.scheme+'" target="_blank" rel="noopener noreferrer">Published key ↗</a>';}
