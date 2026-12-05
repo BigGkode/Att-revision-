@@ -5,7 +5,7 @@ const papers={aat:PAPER_AAT,acorn:PAPER_ACORN};
 const KEY='ba-paper-review-20261205';
 let progress={drafts:{},viewed:{},last:null};
 try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&typeof saved==='object')progress={drafts:saved.drafts||{},viewed:saved.viewed||{},last:saved.last||null};}catch(_){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(progress));}catch(_){}};
+const save=()=>{let ok=true;try{localStorage.setItem(KEY,JSON.stringify(progress));}catch(_){ok=false;}const error=document.getElementById('paper-save-warning');if(error){error.hidden=ok;}return ok;};
 const esc=v=>String(v===undefined||v===null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 const totalParts=p=>p.tasks.reduce((n,t)=>n+t.questions.length,0);
 const key=(pid,ref)=>pid+':'+ref;
