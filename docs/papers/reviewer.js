@@ -55,9 +55,13 @@ h+='</p></div></details>';return h;
 function showTask(pid,n){
 const p=papers[pid],t=p.tasks.find(t=>t.n===n);
 if(!t)return outline(pid);
-let h=back()+'<div class="task-head"><div class="eyebrow">'+(pid==='aat'?'AAT SAMPLE':'ACORN MOCK')+' · TASK '+n+' OF 7</div><h1>'+esc(t.title)+'</h1><p>'+t.questions.length+' assessed parts · '+t.marks+' marks · Click any question to read or write an answer.</p></div><div class="step-indicators" aria-label="Choose task">';
+const c=counts(pid,t);
+let h=back()+'<div class="task-head"><div class="eyebrow">'+(pid==='aat'?'AAT SAMPLE':'ACORN MOCK')+' · TASK '+n+' OF 7</div><h1>'+esc(t.title)+'</h1><p>'+t.questions.length+' assessed parts · '+t.marks+' marks · '+c.answered+' attempted · '+c.reviewed+' reviewed</p></div><div class="step-indicators" aria-label="Choose task">';
 p.tasks.forEach(x=>h+='<a href="'+href(pid,x.n)+'" aria-label="Task '+x.n+'" title="Task '+x.n+'"'+(x.n===n?' class="now"':'')+'></a>');h+='</div>';
-h+='<p class="small" style="margin:17px 0">All question references match the original paper. Model answers are based on the supplied key; notes identify common marking pitfalls and any source discrepancies.</p>';
+h+='<nav class="jumpnav" aria-label="Jump to a question"><span>Questions</span><div class="jump-list">';
+for(const q of t.questions){const k=key(pid,q.ref),attempted=!!(progress.drafts[k]||'').trim(),viewed=!!progress.viewed[k];h+='<button type="button" class="jump-button'+(attempted?' attempted':'')+(viewed?' reviewed':'')+'" data-jump-id="'+esc(idFor(pid,q.ref))+'" aria-label="Go to question '+esc(q.ref)+(attempted?', answered':'')+'">'+esc(q.ref)+(attempted?' ✓':'')+'</button>';}
+h+='</div></nav>';
+h+='<p class="small" style="margin:17px 0">All references match the supplied paper. Each model follows its published key where possible; suspected inconsistencies are highlighted.</p>';
 for(let i=0;i<t.questions.length;i++)h+=question(pid,t,t.questions[i],i);
 h+='<div class="task-controls">'+(n>1?'<a class="btn secondary" href="'+href(pid,n-1)+'">← Previous task</a>':'<a class="btn secondary" href="#/'+pid+'">← Task list</a>')+(n<7?'<a class="btn" href="'+href(pid,n+1)+'">Next task →</a>':'<a class="btn" href="#/'+pid+'">Paper overview ✓</a>')+'</div>';
 return h;
