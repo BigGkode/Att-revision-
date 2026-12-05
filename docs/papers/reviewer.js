@@ -142,11 +142,31 @@ const p=m?papers[m[1]]:null;
 document.title=(p?p.title+' · ':'')+'AAT Exam Paper Reviews';
 }
 root.addEventListener('click',e=>{
+const check=e.target.closest('[data-check-paper]');
+if(check&&root.contains(check)){
+ const pid=check.dataset.checkPaper,ref=check.dataset.checkRef;
+ const q=papers[pid]&&papers[pid].tasks.flatMap(t=>t.questions).find(q=>q.ref===ref);
+ if(!q)return;
+ const k=key(pid,ref),form=formFor(pid,ref),score=formScore(form,progress.responses[k]||{});
+ const output=document.getElementById('check-'+idFor(pid,ref));
+ if(score.complete){progress.checked[k]=Date.now();save();}
+ if(output)output.innerHTML=answerFeedback(pid,q);
+ return;
+}
 const jump=e.target.closest('[data-jump-id]');if(!jump||!root.contains(jump))return;
 const target=document.getElementById(jump.dataset.jumpId);
 if(!target)return;target.open=true;
 target.scrollIntoView({behavior:'auto',block:'start'});
 const heading=target.querySelector('summary');if(heading&&heading.focus)heading.focus({preventScroll:true});
+});
+root.addEventListener('change',e=>{
+const el=e.target;if(!el.matches('[data-structured-key]'))return;
+const k=el.dataset.structuredKey,part=el.dataset.part;
+if(!progress.responses[k])progress.responses[k]={};
+progress.responses[k][part]=el.type==='checkbox'?(el.checked?'1':'0'):el.value;
+delete progress.checked[k];save();
+const result=el.closest('.structured-exam')?.querySelector('.check-result');
+if(result)result.innerHTML='';
 });
 root.addEventListener('input',e=>{
 const v=e.target;if(!v.matches('textarea[data-draft]'))return;
