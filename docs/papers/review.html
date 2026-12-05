@@ -15,6 +15,45 @@
 .question{background:white;border:1px solid var(--line);border-radius:9px;margin:12px 0;overflow:hidden}.question[open]{border-color:#a5cfc9;box-shadow:0 4px 25px rgba(20,57,62,.05)}.question>summary{display:flex;gap:12px;align-items:flex-start;list-style:none;padding:17px 19px;cursor:pointer}.question>summary::-webkit-details-marker{display:none}.qref{background:#e8f5f2;color:var(--teal);font-size:.78rem;font-weight:900;padding:5px 8px;border-radius:5px;white-space:nowrap}.qsummary{flex:1;min-width:0}.qsummary strong{display:block;line-height:1.45;font-size:.95rem}.qsummary small{color:var(--muted);font-size:.76rem;display:block;margin-top:5px}.chev{color:var(--teal);font-size:1.15rem;margin-top:2px}.question[open] .chev{transform:rotate(90deg)}.question-body{padding:0 19px 20px;border-top:1px solid #edf1f2}.question-body .question-focus{margin:16px 0;color:#465b68}.answer-label{display:block;font-size:.83rem;font-weight:780;margin:13px 0 7px}textarea{width:100%;min-height:105px;resize:vertical;padding:12px;border:1px solid #b4c5ce;border-radius:6px;background:white;color:var(--ink)}textarea:focus{border-color:var(--teal);outline:2px solid #cfeae4}.saved{font-size:.75rem;color:#5d756d;margin:3px 0 14px}.reveal{margin:11px 0 0;border:1px solid #c9e3df;border-radius:7px;overflow:hidden}.reveal summary{cursor:pointer;padding:12px 14px;color:var(--teal);font-weight:790;background:#eaf6f3;font-size:.91rem}.reveal .answer{padding:16px;background:#f8fcfb;white-space:pre-line}.reveal .answer strong{display:block;font-size:.82rem;text-transform:uppercase;letter-spacing:.03em;color:#2d6370;margin-bottom:7px}.reveal .answer p{margin-bottom:15px;line-height:1.68}.answer hr{border:0;border-top:1px solid var(--line);margin:15px 0}.qsource{display:flex;flex-wrap:wrap;gap:12px;margin:15px 0 0;font-size:.78rem;color:var(--muted)}.source-warning{background:var(--cream);border-left:4px solid #b67f2c;padding:13px 15px;margin:17px 0 11px;font-size:.87rem;line-height:1.6}.source-warning strong{display:block;margin-bottom:5px}.source-warning p{margin:0}
 .task-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;position:sticky;z-index:7;bottom:0;background:rgba(244,247,248,.96);border-top:1px solid var(--line);padding:13px 0 max(13px,env(safe-area-inset-bottom));backdrop-filter:blur(8px)}.task-controls .btn{flex:1}.task-controls .btn:last-child{flex:1.2}
 .flag-section{background:#fff8ed;border:1px solid #eddaaf;padding:19px 21px;margin-top:21px;border-radius:8px}.flag-section h2{font-size:1.1rem}.flag-section p{font-size:.86rem;color:#695843}.flag-section ul{margin:7px 0 0;padding-left:20px}.flag-section li{margin:7px 0;font-size:.88rem}.foot{font-size:.78rem;color:var(--muted);border-top:1px solid var(--line);padding:22px 18px;max-width:930px;margin:10px auto}
+
+/* Responsive practice experience: one column on phones, parallel answer/comparison on laptops. */
+html{-webkit-text-size-adjust:100%}
+.question{scroll-margin-top:78px}
+.question>summary{min-height:52px;align-items:center}
+.qsummary,.qsummary strong,.qsummary small{overflow-wrap:anywhere}
+.work-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin:16px 0 13px}
+.response-pane,.model-pane{min-width:0}
+.model-pane{align-self:start}
+.model-pane .reveal{margin:0}
+.reveal-help{font-size:.78rem;color:var(--muted);padding:0 4px;margin:10px 0 0}
+.response-pane textarea{min-height:170px;font-size:16px;line-height:1.6}
+.lesson-link{display:inline-flex;min-height:44px;align-items:center;padding:8px 0;font-size:.86rem;font-weight:750}
+.jumpnav{display:flex;align-items:start;gap:12px;border:1px solid var(--line);border-radius:8px;background:white;padding:10px 14px;margin:12px 0 19px}
+.jumpnav>span{flex:0 0 auto;font-size:.82rem;font-weight:800;color:var(--muted);padding-top:10px}
+.jump-list{display:flex;gap:7px;flex-wrap:wrap;min-width:0}
+.jump-button{background:#f6faf9;color:var(--ink);border:1px solid #c8d8d9;border-radius:6px;min-width:46px;min-height:44px;padding:8px 11px;font-size:.8rem;font-weight:780}
+.jump-button:hover{background:#e9f5f3;border-color:var(--teal)}
+.jump-button.attempted{background:#e7f5eb;border-color:#a8d7b3}
+.jump-button.reviewed:not(.attempted){background:#e7f2fa;border-color:#b2d0e4}
+.task-saved{font-size:.74rem;color:var(--muted);display:block;margin-top:4px;font-weight:450}
+.question-focus{color:#4c6671;line-height:1.6}
+.qsource{border-top:1px solid #e5edef;padding-top:12px}
+@media(min-width:860px){
+ .work-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+ .model-pane{padding-left:20px;border-left:1px solid var(--line)}
+ .question-body{padding:0 24px 22px}
+ .question>summary{padding:19px 24px}
+}
+@media(max-width:650px){
+ .jumpnav{display:block;padding:11px}
+ .jumpnav>span{display:block;padding:0 0 8px}
+ .jump-list{gap:6px}
+ .jump-button{min-width:45px;min-height:44px;padding:8px 10px}
+ .task-link .points{font-size:.72rem}
+ .lesson-link{font-size:.83rem}
+ .question>summary{scroll-margin-top:68px}
+}
+
 @media(max-width:650px){.top{padding:8px 11px}.brand{font-size:.74rem;gap:6px}.brand span{padding:7px}.top nav a{padding:7px 5px;font-size:.72rem}.shell{padding:16px 12px 43px}.paper-options{grid-template-columns:1fr;gap:10px}.paper-card{padding:18px}.banner{padding:22px}.task-head{padding:20px}.question>summary{padding:14px 12px;gap:9px}.qref{font-size:.74rem}.qsummary strong{font-size:.88rem}.question-body{padding:0 13px 17px}.task-controls{margin:0 -12px;padding:12px 12px max(12px,env(safe-area-inset-bottom))}.task-controls .btn{font-size:.81rem;padding:9px}.task-link{padding:12px 10px;gap:8px}.number{min-width:38px;padding:6px}.task-link .name{font-size:.85rem}.qsource{font-size:.73rem}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
@@ -23,7 +62,7 @@
 <main class="shell" id="review-app"><h1>Paper reviews</h1><p>Loading task-by-task review…</p></main>
 <footer class="foot">Independent explanatory notes based on the supplied papers. Not official AAT examiner commentary. Your private responses save only in your browser.</footer>
 <noscript>This interactive review requires JavaScript.</noscript>
-<script src="./aat.js?v=20261205paper3"></script>
-<script src="./acorn.js?v=20261205paper3"></script>
-<script src="./reviewer.js?v=20261205paper3"></script>
+<script src="./aat.js?v=20261205paper4"></script>
+<script src="./acorn.js?v=20261205paper4"></script>
+<script src="./reviewer.js?v=20261205paper4"></script>
 </body></html>
