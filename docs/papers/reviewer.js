@@ -42,6 +42,7 @@ else h+='<p class="small">For the original Acorn question wording and marked sol
 return h;
 }
 
+function markingPoints(notes){return notes.split(/(?<=[.!?])\s+(?=[A-Z(])/g).filter(Boolean).map(note=>'<li>'+esc(note)+'</li>').join('');}
 function answerControls(pid,q){
  const f=formFor(pid,q.ref),k=key(pid,q.ref),r=progress.responses[k]||{},qid=idFor(pid,q.ref);
  if(!f)return '';
@@ -113,7 +114,7 @@ h+='<div class="work-grid"><div class="response-pane"><p class="question-focus">
 if(formFor(pid,q.ref))h+=answerControls(pid,q);
 else h+='<label class="answer-label" for="draft-'+esc(k)+'">Write your answer</label><textarea id="draft-'+esc(k)+'" data-draft="'+esc(k)+'" rows="5" spellcheck="true" placeholder="Write what you think. Your work is saved as you type.">'+esc(draft)+'</textarea><p class="saved">Saved on this device as you type · Self-marking only</p>';
 if(q.lesson)h+='<a class="lesson-link" href="../index.html#/topic/'+esc(q.lesson)+'/0">Need help? Learn topic '+esc(q.lesson)+' →</a>';
-h+='</div><div class="model-pane"><details class="reveal" data-reveal="'+esc(k)+'"><summary>Show model answer and marking notes</summary><div class="answer"><strong>Model answer / published-key response</strong><p>'+esc(q.model)+'</p><hr><strong>Examiner-style notes · our analysis</strong><p>'+esc(q.examiner)+'</p></div></details><p class="reveal-help">Try the question first, then compare. The model stays hidden until you open it.</p></div></div>';
+h+='</div><div class="model-pane"><details class="reveal" data-reveal="'+esc(k)+'"><summary>Show model answer and marking notes</summary><div class="answer"><strong>Model answer / published-key response</strong><p>'+esc(q.model)+'</p><hr><strong>How marks are earned · our examiner-style notes</strong><ul class="marking-notes">'+markingPoints(q.examiner)+'</ul></div></details><p class="reveal-help">Try the question first, then compare. The model stays hidden until you open it.</p></div></div>';
 h+='<p class="qsource">';
 if(source.pdf){h+='<a href="'+esc(source.pdf)+'#page='+q.page+'" target="_blank" rel="noopener noreferrer">Original question p. '+q.page+' ↗</a>'+(q.dataPage?'<a href="'+esc(source.pdf)+'#page='+q.dataPage+'" target="_blank" rel="noopener noreferrer">Source data p. '+q.dataPage+' ↗</a>':'')+'<a href="'+esc(source.pdf)+'#page='+q.scheme+'" target="_blank" rel="noopener noreferrer">AAT marking scheme p. '+q.scheme+' ↗</a>';}
 else h+='Acorn mock (uploaded): question p. '+q.page+(q.dataPage?' · data p. '+q.dataPage:'')+' · publisher solution p. '+q.scheme;
