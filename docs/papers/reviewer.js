@@ -74,8 +74,25 @@ root.innerHTML=h;
 const p=m?papers[m[1]]:null;
 document.title=(p?p.title+' · ':'')+'AAT Exam Paper Reviews';
 }
-root.addEventListener('input',e=>{const v=e.target;if(!v.matches('textarea[data-draft]'))return;progress.drafts[v.dataset.draft]=v.value;save();});
-root.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details[data-reveal]')&&d.open){progress.viewed[d.dataset.reveal]=Date.now();save();}},true);
+root.addEventListener('click',e=>{
+const jump=e.target.closest('[data-jump-id]');if(!jump||!root.contains(jump))return;
+const target=document.getElementById(jump.dataset.jumpId);
+if(!target)return;target.open=true;
+target.scrollIntoView({behavior:'auto',block:'start'});
+const heading=target.querySelector('summary');if(heading&&heading.focus)heading.focus({preventScroll:true});
+});
+root.addEventListener('input',e=>{
+const v=e.target;if(!v.matches('textarea[data-draft]'))return;
+progress.drafts[v.dataset.draft]=v.value;save();
+});
+root.addEventListener('toggle',e=>{
+const d=e.target;if(!d||!d.open||!d.matches)return;
+if(d.matches('details[data-reveal]')){progress.viewed[d.dataset.reveal]=Date.now();save();}
+if(d.matches('details[data-question]')){
+const hash=location.hash||'';const m=hash.match(/^#\/(aat|acorn)\/([1-7])$/);
+if(m){progress.last={paper:m[1],task:Number(m[2]),ref:d.dataset.question};save();}
+}
+},true);
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0);});
 render();
 window.__PAPER_REVIEW_TEST__={papers,progress,render,totalParts,showTask,outline,question};
