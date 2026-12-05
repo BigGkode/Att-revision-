@@ -156,6 +156,14 @@ for(const config of devices){
   await ok((await page.locator('details[data-question="aat:1(b)(ii)"] select').nth(1).inputValue())==='Decentralised',tag+' matching answers persist');
   await ok(await page.locator('details[data-question="aat:1(d)(iii)"] input[type=checkbox][data-part="3"]').isChecked(),tag+' multiple selections persist');
   await widthCheck(page,tag+' matching section');
+  // The official sample accepts any of three remaining PESTLE categories.
+  await page.goto(BASE+'/papers/review.html#/aat/2');
+  const pestle=page.locator('details[data-question="aat:2(a)(iii)"]');
+  await pestle.locator('summary').first().click();
+  await pestle.locator('input[type=radio][value="2"]').check(); // Legal
+  await pestle.locator('button[data-check-paper]').click();
+  await ok((await pestle.locator('.check-result').textContent()).includes('1 of 1'),tag+' Legal is a valid remaining PESTLE category');
+
 
   // Clear a single question through Settings; retain neighbouring paper answers.
   await page.goto(BASE+'/index.html#/settings');
