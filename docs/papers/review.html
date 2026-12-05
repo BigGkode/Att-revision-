@@ -80,6 +80,73 @@ html{-webkit-text-size-adjust:100%}
 }
 
 @media(max-width:650px){.top{padding:8px 11px}.brand{font-size:.74rem;gap:6px}.brand span{padding:7px}.top nav a{padding:7px 5px;font-size:.72rem}.shell{padding:16px 12px 43px}.paper-options{grid-template-columns:1fr;gap:10px}.paper-card{padding:18px}.banner{padding:22px}.task-head{padding:20px}.question>summary{padding:14px 12px;gap:9px}.qref{font-size:.74rem}.qsummary strong{font-size:.88rem}.question-body{padding:0 13px 17px}.task-controls{margin:0 -12px;padding:12px 12px max(12px,env(safe-area-inset-bottom))}.task-controls .btn{font-size:.81rem;padding:9px}.task-controls{position:static;backdrop-filter:none}.question{scroll-margin-top:73px}.task-link{padding:12px 10px;gap:8px}.number{min-width:38px;padding:6px}.task-link .name{font-size:.85rem}.qsource{font-size:.73rem}}
+
+/* Focused exam runner — one question at a time, no stacked accordion maze. */
+.exam-workspace{max-width:820px;margin:0 auto}
+.workspace-breadcrumb{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.79rem;margin:2px 0 15px}
+.workspace-breadcrumb a{font-weight:730}
+.workspace-context{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#123545;color:#fff;border-radius:9px 9px 0 0;padding:19px 21px}
+.workspace-context .eyebrow{color:#8addd2;margin:0 0 5px;font-size:.69rem}
+.workspace-context h1{font-size:clamp(1.1rem,2.8vw,1.52rem);margin:0 0 4px;letter-spacing:-.02em}
+.workspace-context p{color:#bdd7db;font-size:.77rem;margin:0}
+.question-fraction{font-weight:850;font-size:1.6rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.question-fraction small{font-weight:540;font-size:.89rem;color:#b9d6db}
+.question-track{height:5px;background:#d8e4e5;overflow:hidden;border-radius:0 0 7px 7px}
+.question-track span{display:block;height:100%;background:#08a29b}
+.exam-workspace .jumpnav{margin:11px 0 13px;background:transparent;border:0;padding:0}
+.exam-workspace .jump-list{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding:3px 2px 8px;scrollbar-width:thin}
+.exam-workspace .jump-button{display:flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:39px;min-width:44px;padding:6px 11px;background:#fff;border-color:#cedbdc;font-size:.78rem;text-decoration:none}
+.exam-workspace .jump-button.current{background:#123545;color:#fff;border-color:#123545}
+.exam-workspace .jump-button.attempted:not(.current){background:#e5f4ef;border-color:#aad0c4}
+.exam-workspace .jump-button.reviewed:not(.current){text-decoration:underline;text-decoration-color:var(--teal);text-underline-offset:3px}
+.exam-single{margin:0;border-radius:9px;box-shadow:0 5px 24px rgba(13,45,56,.05)}
+.single-question-heading{padding:20px 23px 16px}
+.question-info{display:flex;gap:11px;align-items:center;font-size:.75rem;color:var(--muted);font-weight:650;margin-bottom:12px}
+.question-info .qref{padding:4px 9px}
+.single-question-heading h2{font-size:clamp(1rem,2.5vw,1.21rem);line-height:1.53;letter-spacing:0;font-weight:770;margin:0}
+.exam-single .question-body{border:0;padding:0 23px 19px}
+.exam-single .work-grid{margin:0 0 14px;gap:18px}
+.exam-single .structured-exam{margin:3px 0}
+.exam-single .response-pane .answer-label{font-size:.8rem}
+.exam-single .format-row{margin-bottom:13px}
+.exam-single .check-controls{margin:13px 0}
+.exam-single .check-controls .saved{font-size:.74rem;color:#687d86;margin:7px 0 0}
+.exam-single .model-pane{padding-top:4px}
+.exam-single .reveal{border:1px solid #bedbd7}
+.exam-single .reveal>summary{padding:11px 13px;background:#f1faf7}
+.exam-single .reveal .answer{padding:13px 15px}
+.exam-single .reveal .answer strong{font-size:.74rem}
+.full-model{margin-top:13px;border-top:1px solid #cee3df;padding-top:10px}
+.full-model>summary{font-size:.84rem;font-weight:780;background:none!important;padding:7px 0!important}
+.full-model>p{margin:10px 0 0;font-size:.89rem;line-height:1.65}
+.quick-points{font-size:.82rem;margin:10px 0 0;padding-left:20px;display:grid;gap:6px}
+.quick-points li::marker{color:var(--teal)}
+.question-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;border-top:1px solid #e5edef;padding:9px 0 0;margin-top:13px}
+.question-foot .qsource{border:0;padding:0;margin:0;gap:12px}
+.question-foot .lesson-link{font-size:.77rem;min-height:36px;padding:6px 0}
+.exam-workspace .task-controls{margin-top:14px;padding:10px 0;gap:10px}
+.exam-workspace .task-controls .btn{min-height:46px}
+.exam-workspace .task-controls .btn:first-child{max-width:33%}
+@media(max-width:859px){
+ .exam-single .work-grid{grid-template-columns:minmax(0,1fr)}
+ .exam-single .model-pane{padding:0;border:0}
+}
+@media(max-width:650px){
+ .workspace-breadcrumb{margin:0 0 11px;font-size:.74rem}
+ .workspace-context{padding:13px 15px}
+ .workspace-context h1{font-size:1.05rem}
+ .workspace-context p{font-size:.7rem}
+ .question-fraction{font-size:1.34rem}
+ .single-question-heading{padding:15px 16px 10px}
+ .exam-single .question-body{padding:0 16px 16px}
+ .exam-single .work-grid{gap:11px}
+ .exam-single .answer-tile{min-height:46px}
+ .exam-workspace .task-controls{margin:8px 0 0}
+ .exam-workspace .task-controls .btn{font-size:.79rem}
+ .question-foot{align-items:flex-start}
+ .exam-workspace .jump-button{min-height:42px}
+}
+
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head><body>
@@ -88,8 +155,8 @@ html{-webkit-text-size-adjust:100%}
 <main class="shell" id="review-app"><h1>Paper reviews</h1><p>Loading task-by-task review…</p></main>
 <footer class="foot">Independent explanatory notes based on the supplied papers. Not official AAT examiner commentary. Your private responses save only in your browser.</footer>
 <noscript>This interactive review requires JavaScript.</noscript>
-<script src="./aat.js?v=20261205smart3"></script>
-<script src="./acorn.js?v=20261205smart3"></script>
-<script src="./formats.js?v=20261205smart3"></script>
-<script src="./reviewer.js?v=20261205smart3"></script>
+<script src="./aat.js?v=20261205examflow1"></script>
+<script src="./acorn.js?v=20261205examflow1"></script>
+<script src="./formats.js?v=20261205examflow1"></script>
+<script src="./reviewer.js?v=20261205examflow1"></script>
 </body></html>
