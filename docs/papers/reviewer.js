@@ -69,7 +69,7 @@ return h;
 function render(){
 const hash=location.hash||'#/';const m=hash.match(/^#\/(aat|acorn)(?:\/([1-7]))?$/);
 let h;
-if(!m)h=start();else if(!m[2])h=outline(m[1]);else h=showTask(m[1],Number(m[2]));
+if(!m)h=start();else if(!m[2])h=outline(m[1]);else {const n=Number(m[2]);if(!progress.last||progress.last.paper!==m[1]||progress.last.task!==n){progress.last={paper:m[1],task:n,ref:null};save();}h=showTask(m[1],n);}
 root.innerHTML=h;
 const p=m?papers[m[1]]:null;
 document.title=(p?p.title+' · ':'')+'AAT Exam Paper Reviews';
