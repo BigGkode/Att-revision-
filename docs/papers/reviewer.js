@@ -12,6 +12,7 @@ const key=(pid,ref)=>pid+':'+ref;
 const formFor=(pid,ref)=>PAPER_FORMS[pid]&&PAPER_FORMS[pid][ref];
 const href=(pid,n,q)=>'#/'+pid+'/'+n+(q?'/'+q:'');
 const idFor=(pid,ref)=>'q-'+pid+'-'+ref.replace(/[^a-z0-9]+/gi,'-');
+const resumeIndex=(pid,n)=>{if(!progress.last||progress.last.paper!==pid||progress.last.task!==n)return 1;const t=papers[pid].tasks[n-1];const i=t.questions.findIndex(q=>key(pid,q.ref)===progress.last.ref);return i>=0?i+1:1;};
 const attempted=(pid,ref)=>!!(progress.drafts[key(pid,ref)]||'').trim()||Object.values(progress.responses[key(pid,ref)]||{}).some(v=>v!==''&&v!=='0');
 const counts=(pid,task)=>({answered:task.questions.filter(q=>attempted(pid,q.ref)).length,reviewed:task.questions.filter(q=>!!progress.viewed[key(pid,q.ref)]).length});
 const back=()=>'<div class="paper-nav"><a class="other" href="#/">← Both paper reviews</a><a class="other" href="../index.html">Back to lessons</a></div>';
@@ -23,7 +24,7 @@ let h='<div class="banner exam-hero"><div class="eyebrow" style="color:#8fdfd2">
 h+='<div class="paper-options">';
 for(const p of [a,b]){
 const seen=p.tasks.flatMap(t=>t.questions).filter(q=>progress.viewed[key(p.id,q.ref)]).length;
-h+='<section class="paper-card"><div class="eyebrow">'+(p.id==='aat'?'OFFICIAL AAT SAMPLE':'INDEPENDENT MOCK')+'</div><h2>'+esc(p.title)+'</h2><p>'+esc(p.version)+'</p><p><strong>7 tasks · 100 marks · '+totalParts(p)+' assessed parts</strong></p><p class="small">'+seen+'/'+totalParts(p)+' marking guides viewed</p><a class="btn" href="'+href(p.id,progress.last&&progress.last.paper===p.id?progress.last.task:1,progress.last&&progress.last.paper===p.id&&progress.last.ref?(papers[p.id].tasks[progress.last.task-1]?.questions.findIndex(q=>key(p.id,q.ref)===progress.last.ref)||0)+1:1)+'">'+(progress.last&&progress.last.paper===p.id?'Continue where you left off →':'Review this paper →')+'</a></section>';
+h+='<section class="paper-card"><div class="eyebrow">'+(p.id==='aat'?'OFFICIAL AAT SAMPLE':'INDEPENDENT MOCK')+'</div><h2>'+esc(p.title)+'</h2><p>'+esc(p.version)+'</p><p><strong>7 tasks · 100 marks · '+totalParts(p)+' assessed parts</strong></p><p class="small">'+seen+'/'+totalParts(p)+' marking guides viewed</p><a class="btn" href="'+href(p.id,progress.last&&progress.last.paper===p.id?progress.last.task:1,progress.last&&progress.last.paper===p.id?resumeIndex(p.id,progress.last.task):1)+'">'+(progress.last&&progress.last.paper===p.id?'Continue where you left off →':'Review this paper →')+'</a></section>';
 }
 h+='</div><details class="reference-details"><summary>About these answers and marking notes</summary><p>The official sample includes AAT answers and marking guidance. The mock has its publisher’s own solutions. Our short examiner-style notes explain the supplied marking points; they are not official examiner comments. Where a key appears outdated or inconsistent, the warning remains visible on that question.</p></details>';
 h+='<details class="reference-details warning-detail"><summary>Important answer-key cautions</summary><p>Some printed answers are outdated or questionable. The relevant question displays a clear caution.</p><ul>';
@@ -35,7 +36,7 @@ return h;
 function outline(pid){
 const p=papers[pid];let h=back()+'<div class="paper-intro"><div class="eyebrow">'+(pid==='aat'?'OFFICIAL SAMPLE':'MOCK EXAM ONE')+'</div><h1>'+esc(p.title)+'</h1><p><strong>'+p.marks+' marks · 7 tasks · '+totalParts(p)+' assessed parts</strong></p><p>Choose a task. Each question has one answer area and a concise marking guide.</p></div><details class="reference-details"><summary>About this paper</summary><p>'+esc(p.description)+'</p><p>'+esc(p.status)+'</p></details>';
 h+='<h2>Choose a task</h2><div class="tasklist">';
-p.tasks.forEach(t=>{const c=counts(pid,t);h+='<a class="task-link" href="'+href(pid,t.n)+'"><span class="number">'+t.n+'</span><span class="name">'+esc(t.title)+'<small class="task-saved">'+c.answered+' attempted · '+c.reviewed+' model answers viewed</small></span><span class="points">'+t.marks+' marks · '+t.questions.length+' parts →</span></a>';});
+p.tasks.forEach(t=>{const c=counts(pid,t);h+='<a class="task-link" href="'+href(pid,t.n,resumeIndex(pid,t.n))+'"><span class="number">'+t.n+'</span><span class="name">'+esc(t.title)+'<small class="task-saved">'+c.answered+' attempted · '+c.reviewed+' model answers viewed</small></span><span class="points">'+t.marks+' marks · '+t.questions.length+' parts →</span></a>';});
 h+='</div>';
 if(p.pdf)h+='<p><a href="'+esc(p.pdf)+'" target="_blank" rel="noopener noreferrer">Open the original AAT paper and mark scheme ↗</a></p>';
 else h+='<p class="small">For the original Acorn question wording and marked solution tables, use the PDF supplied with this chat; it has not been republished here.</p>';
