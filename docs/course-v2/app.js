@@ -127,6 +127,118 @@ function shuffle(q,seedText){
     out+='</div>';
     return out;
   }
+
+  const PAPER_KEY='ba-paper-review-20261205';
+  function paperSaved(){
+    try{
+      const p=JSON.parse(localStorage.getItem(PAPER_KEY)||'null');
+      if(p&&typeof p==='object')return {drafts:p.drafts||{},responses:p.responses||{},checked:p.checked||{},viewed:p.viewed||{},last:p.last||null};
+    }catch(_){}
+    return {drafts:{},responses:{},checked:{},viewed:{},last:null};
+  }
+  function resetButton(label,scope,id,detail,extra){
+    return '<button type="button" class="btn secondary reset-button" data-action="clear-saved" data-scope="'+esc(scope)+'" data-id="'+esc(id||'')+'" data-detail="'+esc(detail||'')+'"'+(extra?' data-extra="'+esc(extra)+'"':'')+'>'+esc(label)+'</button>';
+  }
+  function paperAttempted(p,id,ref){
+    const k=id+':'+ref;
+    return !!(p.drafts[k]||'').trim()||Object.values(p.responses[k]||{}).some(v=>v!==''&&v!=='0')||!!p.viewed[k];
+  }
+  function settings(){
+    const p=paperSaved(),total=modules.filter(t=>state.completed[t.id]).length;
+    let out='<div class="settings-page"><div class="eyebrow">YOUR DATA · THIS DEVICE</div><h1>Saved work and settings</h1><p class="settings-intro">Choose exactly what to clear. Learning and exam-paper responses are kept separately. Nothing will be deleted without your confirmation.</p>';
+    out+='<div class="settings-overview"><div><strong>'+total+' of 15</strong><span>teaching chapters completed</span></div><div><strong>'+Object.keys(p.drafts).filter(k=>(p.drafts[k]||'').trim()).length+' written</strong><span>paper responses saved</span></div></div>';
+    out+='<section class="settings-section"><div class="section-title"><h2>Learning course</h2><p>Reset a whole learning outcome, a topic or a single stage.</p></div>'+resetButton('Clear entire learning course','course-all','','all 15 learning chapters');
+    COURSE.outcomes.forEach((lo,i)=>{
+      const ts=modules.filter(t=>t.lo===i+1);
+      out+='<details class="settings-group"><summary><span>Outcome '+(i+1)+' · '+esc(lo.title)+'</span><small>'+ts.filter(t=>state.completed[t.id]).length+' of '+ts.length+' topics complete</small></summary><div class="settings-group-body">'+resetButton('Clear this outcome','course-outcome',String(i+1),lo.title);
+      ts.forEach(t=>{
+        out+='<details class="settings-topic"><summary>'+esc(t.id)+' · '+esc(t.title)+(state.completed[t.id]?' ✓':'')+'</summary><div class="settings-actions">'+resetButton('Clear whole topic','course-topic',t.id,t.title);
+        for(const stage of ['learn','check','apply','exam']){
+          const labels={learn:'Restart teaching',check:'Clear knowledge checks',apply:'Clear application answer',exam:'Clear exam practice'};
+          out+=resetButton(labels[stage],'course-stage',t.id,t.title,stage);
+        }
+        out+='</div></details>';
+      });
+      out+='</div></details>';
+    });
+    out+='</section><section class="settings-section"><div class="section-title"><h2>Exam papers</h2><p>Clear individual questions, complete tasks, either paper or both papers.</p></div>'+resetButton('Clear both exam papers','papers-all','','both exam papers');
+    for(const [id,paper] of Object.entries(PAPER_SECTIONS)){
+      const attempted=paper.tasks.flatMap(t=>t.questions).filter(q=>paperAttempted(p,id,q.ref)).length;
+      out+='<details class="settings-group"><summary><span>'+esc(paper.title)+'</span><small>'+attempted+' saved or reviewed</small></summary><div class="settings-group-body">'+resetButton('Clear entire paper','paper',id,paper.title);
+      paper.tasks.forEach(t=>{
+        const taskCount=t.questions.filter(q=>paperAttempted(p,id,q.ref)).length;
+        out+='<details class="settings-topic"><summary>Task '+t.n+' · '+esc(t.title)+' <small>('+taskCount+'/'+t.questions.length+')</small></summary><div class="settings-actions">'+resetButton('Clear all of task '+t.n,'paper-task',id,'Task '+t.n,t.n);
+        t.questions.forEach(q=>{
+          out+='<div class="settings-question"><span>'+esc(q.ref)+' · '+esc(q.focus)+'</span>'+resetButton('Clear question','paper-question',id,q.ref,q.ref)+'</div>';
+        });
+        out+='</div></details>';
+      });
+      out+='</div></details>';
+    }
+    out+='</section><p class="small muted">These controls affect only work saved by this app in the current browser. They do not change either source paper and cannot erase work on a different phone or laptop.</p></div>';
+    return out;
+  }
+  function clearCourseTopic(id,stage){
+    const t=byId(id);if(!t)return;
+    delete state.completed[id];
+    if(stage==='all'||stage==='learn'){
+      delete state.positions[id];delete state.started[id];
+      if(stage==='learn'&&state.current===id)state.step=0;
+    }
+    if(stage==='all'||stage==='check'){
+      delete state.answers[id+':0'];delete state.answers[id+':1'];
+      if(stage==='check'){state.positions[id]=count(t);}
+    }
+    if(stage==='all'||stage==='apply'){
+      delete state.drafts[id+':apply'];delete state.revealed[id+':apply'];
+      if(stage==='apply')state.positions[id]=count(t)+2;
+    }
+    if(stage==='all'||stage==='exam'){
+      delete state.drafts[id+':exam'];delete state.revealed[id+':exam'];
+      if(stage==='exam')state.positions[id]=count(t)+3;
+    }
+  }
+  function clearPaperKeys(p,id,refs){
+    refs.forEach(ref=>{
+      const k=id+':'+ref;
+      delete p.drafts[k];delete p.responses[k];delete p.checked[k];delete p.viewed[k];
+    });
+    if(p.last&&p.last.paper===id&&(!p.last.ref||refs.some(ref=>p.last.ref===id+':'+ref)))p.last=null;
+  }
+  function scopedClear(scope,id,detail,extra){
+    const description={
+      'course-all':'all course learning progress and answers',
+      'course-outcome':'the complete teaching outcome: '+detail,
+      'course-topic':'the complete teaching topic: '+detail,
+      'course-stage':extra+' work within '+detail,
+      'papers-all':'both papers’ saved responses and review history',
+      'paper':'all saved work in '+detail,
+      'paper-task':detail+' within '+(PAPER_SECTIONS[id]?.title||id),
+      'paper-question':'question '+detail+' within '+(PAPER_SECTIONS[id]?.title||id)
+    }[scope];
+    if(!description)return;
+    if(!window.confirm('Clear ONLY '+description+' on this device? This cannot be undone.'))return;
+    if(scope.startsWith('course')){
+      if(scope==='course-all')state=clean();
+      else if(scope==='course-topic')clearCourseTopic(id,'all');
+      else if(scope==='course-stage')clearCourseTopic(id,extra);
+      else if(scope==='course-outcome')modules.filter(t=>String(t.lo)===id).forEach(t=>clearCourseTopic(t.id,'all'));
+      save();
+    }else{
+      let p=paperSaved();
+      if(scope==='papers-all')p={drafts:{},responses:{},checked:{},viewed:{},last:null};
+      else{
+        const paper=PAPER_SECTIONS[id];if(!paper)return;
+        const task=paper.tasks.find(t=>String(t.n)===String(extra));
+        const refs=scope==='paper-question'?[detail]:scope==='paper-task'?(task?.questions.map(q=>q.ref)||[]):paper.tasks.flatMap(t=>t.questions.map(q=>q.ref));
+        clearPaperKeys(p,id,refs);
+      }
+      try{localStorage.setItem(PAPER_KEY,JSON.stringify(p));}catch(_){notice='Could not clear paper data because this browser blocked storage.';}
+    }
+    notice='Cleared only: '+description+'.';
+    draw();
+  }
+
   function readRoute(){
     let hash='';
     try{hash=window.location.hash||'';}catch(_){}
@@ -150,6 +262,7 @@ function shuffle(q,seedText){
     if(action==='home')return to('#/');
     if(action==='guide')return to('#/guide');
     if(action==='settings')return to('#/settings');
+    if(action==='clear-saved')return scopedClear(trigger.dataset.scope,trigger.dataset.id,trigger.dataset.detail,trigger.dataset.extra);
     if(action==='papers'){window.location.href='./papers/review.html';return;}
     if(action==='open')return jump(trigger.dataset.id,Number(trigger.dataset.step));
     if(action==='previous')return jump(t.id,s-1);
