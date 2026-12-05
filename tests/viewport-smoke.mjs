@@ -79,6 +79,36 @@ for(const config of devices){
   await page.reload();
   await ok((await page.locator('#answer-field').inputValue()).includes('structure and control'),tag+' course answer persists');
   await widthCheck(page,tag+' written exercise');
+  // Complete curriculum + both papers: catch errors on pages outside the first sample.
+  const taskSizes={aat:[12,6,9,3,6,3,7],acorn:[7,6,7,6,3,6,4]};
+  for(const [paper,expected] of Object.entries(taskSizes)){
+    for(let task=1;task<=7;task++){
+      await page.goto(BASE+'/papers/review.html#/'+paper+'/'+task);
+      await page.locator('details.question').first().waitFor();
+      const actual=await page.locator('details.question').count();
+      await ok(actual===expected[task-1],tag+' '+paper+' task '+task+' assessed parts: '+actual);
+      await ok((await page.locator('.lesson-link').count())===actual,tag+' '+paper+' task '+task+' lesson links');
+      await ok((await page.locator('textarea[data-draft]').count())===actual,tag+' '+paper+' task '+task+' answer fields');
+      await ok((await page.locator('details[data-reveal]').count())===actual,tag+' '+paper+' task '+task+' models');
+      await widthCheck(page,tag+' '+paper+' task '+task);
+    }
+  }
+  const topicIds=['1.1','1.2','1.3','1.4','2.1','2.2','2.3','3.1','3.2','3.3','4.1','4.2','5.1','5.2','5.3'];
+  for(const id of topicIds){
+    await page.goto(BASE+'/index.html#/topic/'+id+'/0');
+    await page.locator('.chapter h1').waitFor();
+    await ok((await page.locator('.concept').count())>0,tag+' '+id+' teaching content renders');
+    await widthCheck(page,tag+' course '+id);
+  }
+  // Mobile keyboard-safe navigation: the bottom controls must not float over the answer box.
+  await page.goto(BASE+'/papers/review.html#/aat/2');
+  const paperPosition=await page.locator('.task-controls').evaluate(el=>getComputedStyle(el).position);
+  await page.goto(BASE+'/index.html#/topic/1.1/4');
+  const lessonPosition=await page.locator('.lesson-navigation').evaluate(el=>getComputedStyle(el).position);
+  if(config.viewport.width<=650){
+    await ok(paperPosition==='static',tag+' paper navigation must not cover a phone keyboard');
+    await ok(lessonPosition==='static',tag+' lesson navigation must not cover a phone keyboard');
+  }
   await ok(issues.length===0,tag+' browser errors: '+issues.join('; '));
   console.log(tag+' PASSED');
   await context.close();
