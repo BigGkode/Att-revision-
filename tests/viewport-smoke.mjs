@@ -39,9 +39,11 @@ for(const config of devices){
   await widthCheck(page,tag+' paper task');
   const section=page.locator('.question').first();
   await ok(await section.getAttribute('data-question')==='aat:1(a)',tag+' correct first question');
-  const input=section.locator('textarea[data-draft]');
-  await input.fill('A company is separate from its owners; a sole trader is not.');
-  await ok((await input.inputValue()).includes('sole trader'),tag+' typing must work');
+  await ok((await section.locator('.structured-exam').count())===1,tag+' first AAT question is interactive True/False');
+  await section.locator('input[type=radio][data-part="0"][value="True"]').check();
+  await section.locator('input[type=radio][data-part="1"][value="False"]').check();
+  await section.locator('button[data-check-paper]').click();
+  await ok((await section.locator('.check-result').textContent()).includes('2 of 2'),tag+' correct True/False feedback');
   await section.locator('details.reveal summary').click();
   await ok(await section.locator('.answer').isVisible(),tag+' model answer reveals');
   // Optional visual audit: JPEG snapshots in CI logs, chunked for reliable transport.
@@ -62,15 +64,23 @@ for(const config of devices){
   }else{
     await ok(modelBounds.y>=responseBounds.y+responseBounds.height-10,tag+' phone panes stack');
   }
-  const textSize=await input.evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
-  await ok(textSize>=16,tag+' textarea needs 16px for comfortable phone use');
+  const labelHeight=await section.locator('.answer-tile').first().evaluate(el=>el.getBoundingClientRect().height);
+  await ok(labelHeight>=44,tag+' True/False control must be touch-sized');
   const jump=page.locator('button[data-jump-id="q-aat-1-e-i-"]');
   await jump.click();
   await ok(await page.locator('details[data-question="aat:1(e)(i)"]').evaluate(el=>el.open),tag+' quick question navigation opens target');
   await widthCheck(page,tag+' after quick jump');
   await page.reload();
   await page.locator('details.question').first().waitFor();
-  await ok((await page.locator('textarea[data-draft="aat:1(a)"]').inputValue()).includes('separate from its owners'),tag+' answer persists on reload');
+  await ok(await page.locator('details[data-question="aat:1(a)"] input[type=radio][data-part="0"][value="True"]').isChecked(),tag+' True/False answer persists');
+  await ok(await page.locator('details[data-question="aat:1(a)"] input[type=radio][data-part="1"][value="False"]').isChecked(),tag+' second True/False answer persists');
+  await page.goto(BASE+'/papers/review.html#/aat/4');
+  const written=page.locator('details.question').first();
+  await written.locator('textarea[data-draft]').fill('The employee should identify the ethical threat and report the issue.');
+  const textSize=await written.locator('textarea[data-draft]').evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+  await ok(textSize>=16,tag+' written answer uses readable text size');
+  await page.reload();
+  await ok((await written.locator('textarea[data-draft]').inputValue()).includes('ethical threat'),tag+' written answer persists after reload');
   await page.goto(BASE+'/papers/review.html#/aat/6');
   await page.locator('details.question').first().waitFor();
   await widthCheck(page,tag+' long AAT data analysis');
@@ -100,7 +110,10 @@ for(const config of devices){
       const actual=await page.locator('details.question').count();
       await ok(actual===expected[task-1],tag+' '+paper+' task '+task+' assessed parts: '+actual);
       await ok((await page.locator('.lesson-link').count())===actual,tag+' '+paper+' task '+task+' lesson links');
-      await ok((await page.locator('textarea[data-draft]').count())===actual,tag+' '+paper+' task '+task+' answer fields');
+      const formats={aat:[12,4,9,0,6,2,7],acorn:[7,4,7,0,3,2,4]};
+      const structured=formats[paper][task-1];
+      await ok((await page.locator('.structured-exam').count())===structured,tag+' '+paper+' task '+task+' structured controls');
+      await ok((await page.locator('textarea[data-draft]').count())===actual-structured,tag+' '+paper+' task '+task+' written inputs');
       await ok((await page.locator('details[data-reveal]').count())===actual,tag+' '+paper+' task '+task+' models');
       await widthCheck(page,tag+' '+paper+' task '+task);
     }
