@@ -12,6 +12,7 @@ const key=(pid,ref)=>pid+':'+ref;
 const href=(pid,n)=>'#/'+pid+'/'+n;
 const back=()=>'<div class="paper-nav"><a class="other" href="#/">← Both paper reviews</a><a class="other" href="../index.html">Back to lessons</a></div>';
 const issueParts=p=>p.tasks.flatMap(t=>t.questions.filter(q=>q.issue).map(q=>({ref:q.ref,issue:q.issue,task:t.n})));
+const verifyLinks={"aat:2(c)(i)":["Companies Act 2006, section 414","https://www.legislation.gov.uk/ukpga/2006/46/section/414"],"acorn:2(d)":["GOV.UK: no partnership size maximum","https://www.gov.uk/guidance/technical-guidance-for-official-receivers/52-partnerships"],"acorn:3(e)":["NCSC: cloud data still needs backups","https://www.ncsc.gov.uk/collection/cloud/using-cloud-services-securely/using-saas-securely"],"acorn:1(a)":["GOV.UK: charity trading and tax","https://www.gov.uk/guidance/charities-and-trading"]};
 function start(){
 const a=papers.aat,b=papers.acorn;
 let h='<div class="banner"><div class="eyebrow" style="color:#8fdfd2">EXAM PAPER REVIEW</div><h1>Two papers. Every assessed part.</h1><p>See the source question reference, a worked model response and what earns marks. The examiner-style notes explain why answers succeed and where candidates lose marks.</p></div>';
@@ -40,12 +41,12 @@ function question(pid,t,q,i){
 const k=key(pid,q.ref),draft=progress.drafts[k]||'',source=papers[pid];
 let h='<details class="question" data-question="'+esc(k)+'"'+(i===0?' open':'')+'><summary><span class="qref">'+esc(q.ref)+'</span><span class="qsummary"><strong>'+esc(q.focus)+'</strong><small>'+q.marks+' '+(q.marks===1?'mark':'marks')+' · Paper p. '+q.page+' · Solution p. '+q.scheme+'</small></span><span class="chev" aria-hidden="true">›</span></summary><div class="question-body">';
 h+='<p class="question-focus">Use the paper reference to read the original question, then answer it in your own words. The brief above is a paraphrase, not a replacement for its full wording.</p>';
-if(q.issue)h+='<div class="source-warning"><strong>Source-answer caution</strong><p>'+esc(q.issue)+'</p></div>';
+if(q.issue){const link=verifyLinks[k];h+='<div class="source-warning"><strong>Source-answer caution</strong><p>'+esc(q.issue)+'</p>'+(link?'<p style="margin-top:8px"><a href="'+esc(link[1])+'" target="_blank" rel="noopener noreferrer">'+esc(link[0])+' ↗</a></p>':'')+'</div>';}
 h+='<label class="answer-label" for="draft-'+esc(k)+'">Your answer (optional)</label><textarea id="draft-'+esc(k)+'" data-draft="'+esc(k)+'" placeholder="Write your answer before opening the model response.">'+esc(draft)+'</textarea><p class="saved">Answers save in this browser. There is no automatic marking.</p>';
 h+='<details class="reveal" data-reveal="'+esc(k)+'"><summary>Show model answer and examiner-style notes</summary><div class="answer"><strong>Model answer / published-key response</strong><p>'+esc(q.model)+'</p><hr><strong>Examiner-style notes · our analysis</strong><p>'+esc(q.examiner)+'</p></div></details>';
 h+='<p class="qsource">';
-if(source.pdf){h+='<a href="'+esc(source.pdf)+'#page='+q.page+'" target="_blank" rel="noopener noreferrer">Original question p. '+q.page+' ↗</a><a href="'+esc(source.pdf)+'#page='+q.scheme+'" target="_blank" rel="noopener noreferrer">AAT marking scheme p. '+q.scheme+' ↗</a>';}
-else h+='Acorn mock (uploaded): question p. '+q.page+' · publisher solution p. '+q.scheme;
+if(source.pdf){h+='<a href="'+esc(source.pdf)+'#page='+q.page+'" target="_blank" rel="noopener noreferrer">Original question p. '+q.page+' ↗</a>'+(q.dataPage?'<a href="'+esc(source.pdf)+'#page='+q.dataPage+'" target="_blank" rel="noopener noreferrer">Source data p. '+q.dataPage+' ↗</a>':'')+'<a href="'+esc(source.pdf)+'#page='+q.scheme+'" target="_blank" rel="noopener noreferrer">AAT marking scheme p. '+q.scheme+' ↗</a>';}
+else h+='Acorn mock (uploaded): question p. '+q.page+(q.dataPage?' · data p. '+q.dataPage:'')+' · publisher solution p. '+q.scheme;
 h+='</p></div></details>';return h;
 }
 function showTask(pid,n){
