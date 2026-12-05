@@ -1,0 +1,74 @@
+(function(){
+'use strict';
+const root=document.getElementById('review-app');
+const papers={aat:PAPER_AAT,acorn:PAPER_ACORN};
+const KEY='ba-paper-review-20261205';
+let progress={drafts:{},viewed:{}};
+try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&typeof saved==='object')progress={drafts:saved.drafts||{},viewed:saved.viewed||{}};}catch(_){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(progress));}catch(_){}};
+const esc=v=>String(v===undefined||v===null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
+const totalParts=p=>p.tasks.reduce((n,t)=>n+t.questions.length,0);
+const key=(pid,ref)=>pid+':'+ref;
+const href=(pid,n)=>'#/'+pid+'/'+n;
+const back=()=>'<div class="paper-nav"><a class="other" href="#/">← Both paper reviews</a><a class="other" href="../index.html">Back to lessons</a></div>';
+const issueParts=p=>p.tasks.flatMap(t=>t.questions.filter(q=>q.issue).map(q=>({ref:q.ref,issue:q.issue,task:t.n})));
+function start(){
+const a=papers.aat,b=papers.acorn;
+let h='<div class="banner"><div class="eyebrow" style="color:#8fdfd2">EXAM PAPER REVIEW</div><h1>Two papers. Every assessed part.</h1><p>See the source question reference, a worked model response and what earns marks. The examiner-style notes explain why answers succeed and where candidates lose marks.</p></div>';
+h+='<div class="paper-options">';
+for(const p of [a,b]){
+const seen=p.tasks.flatMap(t=>t.questions).filter(q=>progress.viewed[key(p.id,q.ref)]).length;
+h+='<section class="paper-card"><div class="eyebrow">'+(p.id==='aat'?'OFFICIAL AAT SAMPLE':'INDEPENDENT MOCK')+'</div><h2>'+esc(p.title)+'</h2><p>'+esc(p.version)+'</p><p><strong>7 tasks · 100 marks · '+totalParts(p)+' assessed parts</strong></p><p class="small">'+seen+'/'+totalParts(p)+' model answers viewed on this device. Viewing is not an exam-readiness grade.</p><a class="btn" href="'+href(p.id,1)+'">Review this paper →</a></section>';
+}
+h+='</div><section class="source-note"><strong>About the marking notes</strong><p>The official sample includes AAT model answers and a mark scheme. The mock includes its publisher’s solutions. Our plain-English examiner-style notes are independently written explanations; they are not extra notes issued by AAT examiners. We have flagged contradictions rather than changing published keys without saying so.</p></section>';
+h+='<div class="flag-section"><h2>Important source-answer cautions</h2><p>Both papers contain historical or questionable answer wording. These are highlighted beside the relevant question and summarised here so they are not taught as reliable current rules.</p><ul>';
+const picks=[['aat','2(c)(i)','Company accounts: AAT key vs statutory board approval'],['aat','7(c)(iv)','Real-time data: good timeliness is not proof of good quality'],['acorn','2(d)','The 20-partner statutory limit was abolished'],['acorn','3(e)','Cloud storage does not eliminate the need for backups']];
+for(const [pid,ref,label] of picks){const paper=papers[pid],t=paper.tasks.find(x=>x.questions.some(q=>q.ref===ref));h+='<li><a href="'+href(pid,t.n)+'">'+esc(label)+'</a></li>';}
+h+='</ul></div>';
+return h;
+}
+function outline(pid){
+const p=papers[pid];let h=back()+'<div class="paper-intro"><div class="eyebrow">'+(pid==='aat'?'OFFICIAL SAMPLE':'MOCK EXAM ONE')+'</div><h1>'+esc(p.title)+'</h1><p>'+esc(p.description)+'</p><p><strong>'+p.marks+' marks · 7 tasks · '+totalParts(p)+' assessed parts</strong></p></div><div class="source-note"><strong>Source distinction:</strong> '+esc(p.status)+'</div>';
+h+='<h2>Choose a task</h2><div class="tasklist">';
+p.tasks.forEach(t=>h+='<a class="task-link" href="'+href(pid,t.n)+'"><span class="number">'+t.n+'</span><span class="name">'+esc(t.title)+'</span><span class="points">'+t.marks+' marks · '+t.questions.length+' parts →</span></a>');
+h+='</div>';
+if(p.pdf)h+='<p><a href="'+esc(p.pdf)+'" target="_blank" rel="noopener noreferrer">Open the original AAT paper and mark scheme ↗</a></p>';
+else h+='<p class="small">For the original Acorn question wording and marked solution tables, use the PDF supplied with this chat; it has not been republished here.</p>';
+return h;
+}
+function question(pid,t,q,i){
+const k=key(pid,q.ref),draft=progress.drafts[k]||'',source=papers[pid];
+let h='<details class="question" data-question="'+esc(k)+'"'+(i===0?' open':'')+'><summary><span class="qref">'+esc(q.ref)+'</span><span class="qsummary"><strong>'+esc(q.focus)+'</strong><small>'+q.marks+' '+(q.marks===1?'mark':'marks')+' · Paper p. '+q.page+' · Solution p. '+q.scheme+'</small></span><span class="chev" aria-hidden="true">›</span></summary><div class="question-body">';
+h+='<p class="question-focus">Use the paper reference to read the original question, then answer it in your own words. The brief above is a paraphrase, not a replacement for its full wording.</p>';
+if(q.issue)h+='<div class="source-warning"><strong>Source-answer caution</strong><p>'+esc(q.issue)+'</p></div>';
+h+='<label class="answer-label" for="draft-'+esc(k)+'">Your answer (optional)</label><textarea id="draft-'+esc(k)+'" data-draft="'+esc(k)+'" placeholder="Write your answer before opening the model response.">'+esc(draft)+'</textarea><p class="saved">Answers save in this browser. There is no automatic marking.</p>';
+h+='<details class="reveal" data-reveal="'+esc(k)+'"><summary>Show model answer and examiner-style notes</summary><div class="answer"><strong>Model answer / published-key response</strong><p>'+esc(q.model)+'</p><hr><strong>Examiner-style notes · our analysis</strong><p>'+esc(q.examiner)+'</p></div></details>';
+h+='<p class="qsource">';
+if(source.pdf){h+='<a href="'+esc(source.pdf)+'#page='+q.page+'" target="_blank" rel="noopener noreferrer">Original question p. '+q.page+' ↗</a><a href="'+esc(source.pdf)+'#page='+q.scheme+'" target="_blank" rel="noopener noreferrer">AAT marking scheme p. '+q.scheme+' ↗</a>';}
+else h+='Acorn mock (uploaded): question p. '+q.page+' · publisher solution p. '+q.scheme;
+h+='</p></div></details>';return h;
+}
+function showTask(pid,n){
+const p=papers[pid],t=p.tasks.find(t=>t.n===n);
+if(!t)return outline(pid);
+let h=back()+'<div class="task-head"><div class="eyebrow">'+(pid==='aat'?'AAT SAMPLE':'ACORN MOCK')+' · TASK '+n+' OF 7</div><h1>'+esc(t.title)+'</h1><p>'+t.questions.length+' assessed parts · '+t.marks+' marks · Click any question to read or write an answer.</p></div><div class="step-indicators" aria-label="Choose task">';
+p.tasks.forEach(x=>h+='<a href="'+href(pid,x.n)+'" aria-label="Task '+x.n+'" title="Task '+x.n+'"'+(x.n===n?' class="now"':'')+'></a>');h+='</div>';
+h+='<p class="small" style="margin:17px 0">All question references match the original paper. Model answers are based on the supplied key; notes identify common marking pitfalls and any source discrepancies.</p>';
+for(let i=0;i<t.questions.length;i++)h+=question(pid,t,t.questions[i],i);
+h+='<div class="task-controls">'+(n>1?'<a class="btn secondary" href="'+href(pid,n-1)+'">← Previous task</a>':'<a class="btn secondary" href="#/'+pid+'">← Task list</a>')+(n<7?'<a class="btn" href="'+href(pid,n+1)+'">Next task →</a>':'<a class="btn" href="#/'+pid+'">Paper overview ✓</a>')+'</div>';
+return h;
+}
+function render(){
+const hash=location.hash||'#/';const m=hash.match(/^#\/(aat|acorn)(?:\/([1-7]))?$/);
+let h;
+if(!m)h=start();else if(!m[2])h=outline(m[1]);else h=showTask(m[1],Number(m[2]));
+root.innerHTML=h;
+const p=m?papers[m[1]]:null;
+document.title=(p?p.title+' · ':'')+'AAT Exam Paper Reviews';
+}
+root.addEventListener('input',e=>{const v=e.target;if(!v.matches('textarea[data-draft]'))return;progress.drafts[v.dataset.draft]=v.value;save();});
+root.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details[data-reveal]')&&d.open){progress.viewed[d.dataset.reveal]=Date.now();save();}},true);
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0);});
+render();
+window.__PAPER_REVIEW_TEST__={papers,progress,render,totalParts,showTask,outline,question};
+})();
