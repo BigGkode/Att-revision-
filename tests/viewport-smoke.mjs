@@ -44,6 +44,17 @@ for(const config of devices){
   await ok((await input.inputValue()).includes('sole trader'),tag+' typing must work');
   await section.locator('details.reveal summary').click();
   await ok(await section.locator('.answer').isVisible(),tag+' model answer reveals');
+  // Optional visual audit: JPEG snapshots in CI logs, chunked for reliable transport.
+  if(process.env.CAPTURE_SCREENSHOTS==='1' && engine.name()==='chromium' && ['Android typical phone','Laptop'].includes(config.name)){
+    await section.scrollIntoViewIfNeeded();
+    const photo=await page.screenshot({type:'jpeg',quality:55});
+    const encoded=photo.toString('base64');
+    const label=config.name.replaceAll(' ','_');
+    for(let n=0;n<encoded.length;n+=900){
+      console.log('LAYOUT_SHOT|'+label+'|'+String(n/900).padStart(4,'0')+'|'+encoded.slice(n,n+900));
+    }
+  }
+
   const responseBounds=await section.locator('.response-pane').boundingBox();
   const modelBounds=await section.locator('.model-pane').boundingBox();
   if(config.viewport.width>=860){
