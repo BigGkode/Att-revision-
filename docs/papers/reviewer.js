@@ -81,8 +81,8 @@ function formScore(f,values){
    total=1;
    let v=values['0']||'';
    if(!v)complete=false;
-   if(v===String(f.answer))correct=1;
-   answers.push({label:'Your choice',expected:f.options[f.answer],actual:v?f.options[Number(v)]:''});
+   if((f.accept||[f.answer]).includes(Number(v)))correct=1;
+   answers.push({label:'Your choice',expected:(f.accept||[f.answer]).map(i=>f.options[i]).join(' OR '),actual:v?f.options[Number(v)]:''});
  }else if(f.type==='multiple'){
    total=f.answers.length;
    let selected=f.options.map((_,i)=>i).filter(i=>values[String(i)]==='1');
