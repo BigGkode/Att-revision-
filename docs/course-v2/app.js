@@ -77,7 +77,7 @@
     let out='<section class="exercise"><div class="eyebrow">CHECK UNDERSTANDING · QUESTION '+(num+1)+' OF 2</div><h2>'+esc(q.prompt)+'</h2><div class="case"><strong>Business situation</strong><p>'+esc(q.case)+'</p></div><fieldset class="options"><legend>Choose the best answer</legend>';
     shuffle(q,k).forEach((o,position)=>{
       const chosen=stored&&stored.choice===o.index;
-      let cl='option'+(chosen?' chosen':'')+(stored&&chosen?(stored.choice===q.answer?' correct':' wrong'):'');
+      let cl='option'+(chosen?' chosen':'')+(stored&&chosen?(stored.choice===q.answer?' correct':' wrong'):'')+(stored&&o.index===q.answer&&!chosen?' right-answer':'');
       out+='<button type="button" class="'+cl+'" data-action="answer" data-choice="'+o.index+'" '+(stored?'disabled ':'')+'aria-pressed="'+(chosen?'true':'false')+'"><span class="option-letter">'+String.fromCharCode(65+position)+'</span><span>'+esc(o.label)+'</span></button>';
     });
     out+='</fieldset>';
@@ -97,7 +97,7 @@
     if(isExam)out+='<p class="marks">Original practice · '+data.marks+' suggested marking points (not official AAT marks)</p>';
     out+='<label class="answer-label" for="answer-field">Your written answer</label><textarea id="answer-field" data-draft="'+kind+'" spellcheck="true" placeholder="Write your answer here. Use the facts from the case.">'+esc(value)+'</textarea><p class="save-note" id="save-note" aria-live="polite">Your answer is saved automatically on this device.</p>';
     if(shown){
-      out+='<div class="model"><h3>Compare your answer</h3><p class="muted">This is a self-check, not computer marking. Tick off the reasoning you included.</p><ul class="criteria">';
+      out+='<div class="model"><h3>Compare your answer</h3><p class="muted">This is a self-check, not computer marking. Compare your answer with these points.</p><ul class="criteria">';
       data.points.forEach(p=>out+='<li>'+esc(p)+'</li>');
       out+='</ul><div class="model-text"><strong>Example of a well-developed answer</strong><p>'+esc(data.model)+'</p></div></div>';
     }else out+='<div class="reveal-area">'+button('Compare with model answer','reveal',{secondary:true})+'<p class="helper">Write something first. The example is hidden until you try.</p><p class="input-error" id="input-error" aria-live="polite"></p></div>';
