@@ -178,6 +178,22 @@ for(const config of devices){
   await ok((await page.locator('button[data-scope="paper-task"]').count())===14,tag+' all paper task reset controls available');
   await ok((await page.locator('button[data-scope="paper-question"]').count())===85,tag+' all individual paper resets available');
   await widthCheck(page,tag+' expanded settings');
+  // Learning-stage reset must not wipe the separate written application.
+  await page.goto(BASE+'/index.html#/topic/1.1/2');
+  await page.locator('.option').first().click();
+  await ok((await page.locator('.option.chosen').count())===1,tag+' course check response saved');
+  await page.goto(BASE+'/index.html#/settings');
+  await page.locator('details.settings-group').nth(0).locator('summary').first().click();
+  await page.locator('details.settings-group').nth(0).locator('details.settings-topic').first().locator('summary').first().click();
+  page.once('dialog',d=>d.accept());
+  await page.locator('button[data-scope="course-stage"][data-id="1.1"][data-extra="check"]').click();
+  await page.goto(BASE+'/index.html#/topic/1.1/2');
+  await ok((await page.locator('.option.chosen').count())===0,tag+' reset only knowledge checks');
+  await page.goto(BASE+'/index.html#/topic/1.1/4');
+  await ok((await page.locator('#answer-field').inputValue()).includes('structure and control'),tag+' check reset preserves the application draft');
+  await page.goto(BASE+'/papers/review.html#/aat/1');
+  await ok((await page.locator('details[data-question="aat:1(b)(ii)"] select').nth(1).inputValue())==='Decentralised',tag+' learning reset preserves exam-paper answers');
+
   await ok(issues.length===0,tag+' browser errors: '+issues.join('; '));
   console.log(tag+' PASSED');
   await context.close();
