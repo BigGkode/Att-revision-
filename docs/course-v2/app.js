@@ -203,7 +203,7 @@ function shuffle(q,seedText){
       const k=id+':'+ref;
       delete p.drafts[k];delete p.responses[k];delete p.checked[k];delete p.viewed[k];
     });
-    if(p.last&&p.last.paper===id&&(!p.last.ref||refs.some(ref=>p.last.ref===id+':'+ref)))p.last=null;
+    if(p.last&&p.last.paper===id){const lastTask=PAPER_SECTIONS[id]?.tasks.find(t=>t.n===p.last.task);const lastRef=p.last.ref&&p.last.ref.slice(id.length+1);if((lastRef&&refs.includes(lastRef))||(!lastRef&&lastTask&&lastTask.questions.every(q=>refs.includes(q.ref))))p.last=null;}
   }
   function scopedClear(scope,id,detail,extra){
     const description={
@@ -233,7 +233,7 @@ function shuffle(q,seedText){
         const refs=scope==='paper-question'?[detail]:scope==='paper-task'?(task?.questions.map(q=>q.ref)||[]):paper.tasks.flatMap(t=>t.questions.map(q=>q.ref));
         clearPaperKeys(p,id,refs);
       }
-      try{localStorage.setItem(PAPER_KEY,JSON.stringify(p));}catch(_){notice='Could not clear paper data because this browser blocked storage.';}
+      try{localStorage.setItem(PAPER_KEY,JSON.stringify(p));}catch(_){notice='Could not clear paper data because this browser blocked storage.';draw();return;}
     }
     notice='Cleared only: '+description+'.';
     draw();
