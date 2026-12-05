@@ -10,7 +10,7 @@ const esc=v=>String(v===undefined||v===null?'':v).replace(/[&<>"']/g,c=>({'&':'&
 const totalParts=p=>p.tasks.reduce((n,t)=>n+t.questions.length,0);
 const key=(pid,ref)=>pid+':'+ref;
 const formFor=(pid,ref)=>PAPER_FORMS[pid]&&PAPER_FORMS[pid][ref];
-const href=(pid,n)=>'#/'+pid+'/'+n;
+const href=(pid,n,q)=>'#/'+pid+'/'+n+(q?'/'+q:'');
 const idFor=(pid,ref)=>'q-'+pid+'-'+ref.replace(/[^a-z0-9]+/gi,'-');
 const attempted=(pid,ref)=>!!(progress.drafts[key(pid,ref)]||'').trim()||Object.values(progress.responses[key(pid,ref)]||{}).some(v=>v!==''&&v!=='0');
 const counts=(pid,task)=>({answered:task.questions.filter(q=>attempted(pid,q.ref)).length,reviewed:task.questions.filter(q=>!!progress.viewed[key(pid,q.ref)]).length});
@@ -23,12 +23,12 @@ let h='<div class="banner"><div class="eyebrow" style="color:#8fdfd2">EXAM PAPER
 h+='<div class="paper-options">';
 for(const p of [a,b]){
 const seen=p.tasks.flatMap(t=>t.questions).filter(q=>progress.viewed[key(p.id,q.ref)]).length;
-h+='<section class="paper-card"><div class="eyebrow">'+(p.id==='aat'?'OFFICIAL AAT SAMPLE':'INDEPENDENT MOCK')+'</div><h2>'+esc(p.title)+'</h2><p>'+esc(p.version)+'</p><p><strong>7 tasks · 100 marks · '+totalParts(p)+' assessed parts</strong></p><p class="small">'+seen+'/'+totalParts(p)+' model answers viewed on this device. Viewing is not an exam-readiness grade.</p><a class="btn" href="'+href(p.id,progress.last&&progress.last.paper===p.id?progress.last.task:1)+'">'+(progress.last&&progress.last.paper===p.id?'Continue where you left off →':'Review this paper →')+'</a></section>';
+h+='<section class="paper-card"><div class="eyebrow">'+(p.id==='aat'?'OFFICIAL AAT SAMPLE':'INDEPENDENT MOCK')+'</div><h2>'+esc(p.title)+'</h2><p>'+esc(p.version)+'</p><p><strong>7 tasks · 100 marks · '+totalParts(p)+' assessed parts</strong></p><p class="small">'+seen+'/'+totalParts(p)+' model answers viewed on this device. Viewing is not an exam-readiness grade.</p><a class="btn" href="'+href(p.id,progress.last&&progress.last.paper===p.id?progress.last.task:1,progress.last&&progress.last.paper===p.id&&progress.last.ref?(papers[p.id].tasks[progress.last.task-1]?.questions.findIndex(q=>key(p.id,q.ref)===progress.last.ref)||0)+1:1)+'">'+(progress.last&&progress.last.paper===p.id?'Continue where you left off →':'Review this paper →')+'</a></section>';
 }
 h+='</div><section class="source-note"><strong>About the marking notes</strong><p>The official sample includes AAT model answers and a mark scheme. The mock includes its publisher’s solutions. Our plain-English examiner-style notes are independently written explanations; they are not extra notes issued by AAT examiners. We have flagged contradictions rather than changing published keys without saying so.</p></section>';
 h+='<div class="flag-section"><h2>Important source-answer cautions</h2><p>Both papers contain historical or questionable answer wording. These are highlighted beside the relevant question and summarised here so they are not taught as reliable current rules.</p><ul>';
 const picks=[['aat','2(c)(i)','Company accounts: AAT key vs statutory board approval'],['aat','7(c)(iv)','Real-time data: good timeliness is not proof of good quality'],['acorn','2(d)','The 20-partner statutory limit was abolished'],['acorn','3(e)','Cloud storage does not eliminate the need for backups']];
-for(const [pid,ref,label] of picks){const paper=papers[pid],t=paper.tasks.find(x=>x.questions.some(q=>q.ref===ref));h+='<li><a href="'+href(pid,t.n)+'">'+esc(label)+'</a></li>';}
+for(const [pid,ref,label] of picks){const paper=papers[pid],t=paper.tasks.find(x=>x.questions.some(q=>q.ref===ref)),qnum=t.questions.findIndex(q=>q.ref===ref)+1;h+='<li><a href="'+href(pid,t.n,qnum)+'">'+esc(label)+'</a></li>';}
 h+='</ul></div>';
 return h;
 }
@@ -98,6 +98,7 @@ function answerFeedback(pid,q){
  if(!score.complete)return '<p class="check-incomplete">Complete all '+(f.type==='multiple'?score.total+' selections':'questions')+' before checking your response.</p>';
  let h='<div class="marked-answer"><strong>'+score.correct+' of '+score.total+' answer choices match the published key</strong>';
  if(q.issue)h+='<p class="check-warning">This paper has a flagged answer-key issue. The score reflects its printed key, not a recommendation to memorise an outdated rule.</p>';
+ h+='<ul class="quick-points">'+quickPoints(q.examiner,2)+'</ul>';
  if(score.correct===score.total)h+='<p>Correct selections. Open the model answer for the full explanation.</p>';
  else{
  h+='<p>Compare your answer with the key. Then read the model explanation to understand why.</p><ul class="check-detail">';
@@ -106,41 +107,65 @@ function answerFeedback(pid,q){
  }
  h+='</div>';return h;
 }
-function question(pid,t,q,i){
-const k=key(pid,q.ref),draft=progress.drafts[k]||'',source=papers[pid],qid=idFor(pid,q.ref);
-let h='<details class="question" id="'+esc(qid)+'" data-question="'+esc(k)+'"'+(i===0?' open':'')+'><summary><span class="qref">'+esc(q.ref)+'</span><span class="qsummary"><strong>'+esc(q.focus)+'</strong><small>'+q.marks+' '+(q.marks===1?'mark':'marks')+' · Paper p. '+q.page+' · Solution p. '+q.scheme+'</small></span><span class="chev" aria-hidden="true">›</span></summary><div class="question-body">';
-if(q.issue){const link=verifyLinks[k];h+='<div class="source-warning"><strong>Source-answer caution</strong><p>'+esc(q.issue)+'</p>'+(link?'<p style="margin-top:8px"><a href="'+esc(link[1])+'" target="_blank" rel="noopener noreferrer">'+esc(link[0])+' ↗</a></p>':'')+'</div>';}
-h+='<div class="work-grid"><div class="response-pane"><p class="question-focus"><strong>Your turn:</strong> read the brief above and try an answer. This is a paraphrase of the paper question.</p>';
-if(formFor(pid,q.ref))h+=answerControls(pid,q);
-else h+='<label class="answer-label" for="draft-'+esc(k)+'">Write your answer</label><textarea id="draft-'+esc(k)+'" data-draft="'+esc(k)+'" rows="5" spellcheck="true" placeholder="Write what you think. Your work is saved as you type.">'+esc(draft)+'</textarea><p class="saved">Saved on this device as you type · Self-marking only</p>';
-if(q.lesson)h+='<a class="lesson-link" href="../index.html#/topic/'+esc(q.lesson)+'/0">Need help? Learn topic '+esc(q.lesson)+' →</a>';
-h+='</div><div class="model-pane"><details class="reveal" data-reveal="'+esc(k)+'"><summary>Show model answer and marking notes</summary><div class="answer"><strong>Model answer / published-key response</strong><p>'+esc(q.model)+'</p><hr><strong>How marks are earned · our examiner-style notes</strong><ul class="marking-notes">'+markingPoints(q.examiner)+'</ul></div></details><p class="reveal-help">Try the question first, then compare. The model stays hidden until you open it.</p></div></div>';
-h+='<p class="qsource">';
-if(source.pdf){h+='<a href="'+esc(source.pdf)+'#page='+q.page+'" target="_blank" rel="noopener noreferrer">Original question p. '+q.page+' ↗</a>'+(q.dataPage?'<a href="'+esc(source.pdf)+'#page='+q.dataPage+'" target="_blank" rel="noopener noreferrer">Source data p. '+q.dataPage+' ↗</a>':'')+'<a href="'+esc(source.pdf)+'#page='+q.scheme+'" target="_blank" rel="noopener noreferrer">AAT marking scheme p. '+q.scheme+' ↗</a>';}
-else h+='Acorn mock (uploaded): question p. '+q.page+(q.dataPage?' · data p. '+q.dataPage:'')+' · publisher solution p. '+q.scheme;
-h+='</p></div></details>';return h;
+
+function quickPoints(notes,limit=3){
+  return notes.split(/(?<=[.!?])\s+(?=[A-Z(])/g).map(s=>s.trim()).filter(Boolean).slice(0,limit).map(v=>'<li>'+esc(v)+'</li>').join('');
 }
-function showTask(pid,n){
-const p=papers[pid],t=p.tasks.find(t=>t.n===n);
-if(!t)return outline(pid);
-const c=counts(pid,t);
-let h=back()+'<div class="task-head"><div class="eyebrow">'+(pid==='aat'?'AAT SAMPLE':'ACORN MOCK')+' · TASK '+n+' OF 7</div><h1>'+esc(t.title)+'</h1><p>'+t.questions.length+' assessed parts · '+t.marks+' marks · '+c.answered+' attempted · '+c.reviewed+' reviewed</p></div><div class="step-indicators" aria-label="Choose task">';
-p.tasks.forEach(x=>h+='<a href="'+href(pid,x.n)+'" aria-label="Task '+x.n+'" title="Task '+x.n+'"'+(x.n===n?' class="now"':'')+'></a>');h+='</div>';
-h+='<nav class="jumpnav" aria-label="Jump to a question"><span>Questions</span><div class="jump-list">';
-for(const q of t.questions){const k=key(pid,q.ref),attempted=!!(progress.drafts[k]||'').trim()||Object.values(progress.responses[k]||{}).some(v=>v!==''&&v!=='0'),viewed=!!progress.viewed[k];h+='<button type="button" class="jump-button'+(attempted?' attempted':'')+(viewed?' reviewed':'')+'" data-jump-id="'+esc(idFor(pid,q.ref))+'" aria-label="Go to question '+esc(q.ref)+(attempted?', answered':'')+'">'+esc(q.ref)+(attempted?' ✓':'')+'</button>';}
-h+='</div></nav>';
-h+='<p class="small" style="margin:17px 0">All references match the supplied paper. Each model follows its published key where possible; suspected inconsistencies are highlighted.</p>';
-for(let i=0;i<t.questions.length;i++)h+=question(pid,t,t.questions[i],i);
-h+='<div class="task-controls">'+(n>1?'<a class="btn secondary" href="'+href(pid,n-1)+'">← Previous task</a>':'<a class="btn secondary" href="#/'+pid+'">← Task list</a>')+(n<7?'<a class="btn" href="'+href(pid,n+1)+'">Next task →</a>':'<a class="btn" href="#/'+pid+'">Paper overview ✓</a>')+'</div>';
-return h;
+function question(pid,t,q,i){
+  const k=key(pid,q.ref),draft=progress.drafts[k]||'',source=papers[pid],qid=idFor(pid,q.ref),hasForm=!!formFor(pid,q.ref);
+  let h='<section class="question exam-single" id="'+esc(qid)+'" data-question="'+esc(k)+'">';
+  h+='<div class="single-question-heading"><div class="question-info"><span class="qref">'+esc(q.ref)+'</span><span>'+q.marks+' '+(q.marks===1?'mark':'marks')+'</span><span>Source p. '+q.page+'</span></div><h2>'+esc(q.focus)+'</h2></div>';
+  h+='<div class="question-body">';
+  if(q.issue){const link=verifyLinks[k];h+='<div class="source-warning"><strong>Answer-key caution</strong><p>'+esc(q.issue)+'</p>'+(link?'<p style="margin-top:8px"><a href="'+esc(link[1])+'" target="_blank" rel="noopener noreferrer">'+esc(link[0])+' ↗</a></p>':'')+'</div>';}
+  h+='<div class="work-grid"><div class="response-pane">';
+  if(hasForm)h+=answerControls(pid,q);
+  else h+='<label class="answer-label" for="draft-'+esc(k)+'">Your answer</label><textarea id="draft-'+esc(k)+'" data-draft="'+esc(k)+'" rows="5" spellcheck="true" placeholder="Use the scenario facts, explain the issue and support your conclusion.">'+esc(draft)+'</textarea><p class="saved">Saved as you type · Compare with the model when ready</p>';
+  h+='</div><div class="model-pane"><details class="reveal" data-reveal="'+esc(k)+'"'+(progress.viewed[k]?' open':'')+'><summary>Marking guide · Key points</summary><div class="answer">';
+  h+='<strong>What earns marks</strong><ul class="marking-notes">'+markingPoints(q.examiner)+'</ul>';
+  h+='<details class="full-model"><summary>Full model answer</summary><p>'+esc(q.model)+'</p></details></div></details>';
+  h+='</div></div>';
+  h+='<div class="question-foot"><div class="qsource">';
+  if(source.pdf){h+='<a href="'+esc(source.pdf)+'#page='+q.page+'" target="_blank" rel="noopener noreferrer">Original question ↗</a>'+(q.dataPage?'<a href="'+esc(source.pdf)+'#page='+q.dataPage+'" target="_blank" rel="noopener noreferrer">Source data ↗</a>':'')+'<a href="'+esc(source.pdf)+'#page='+q.scheme+'" target="_blank" rel="noopener noreferrer">Published key ↗</a>';}
+  else h+='<span>Acorn mock · Question p. '+q.page+' · Solution p. '+q.scheme+'</span>';
+  h+='</div>';
+  if(q.lesson)h+='<a class="lesson-link" href="../index.html#/topic/'+esc(q.lesson)+'/0">Review topic '+esc(q.lesson)+' →</a>';
+  h+='</div></div></section>';return h;
+}
+function showTask(pid,n,index=1){
+  const p=papers[pid],t=p.tasks.find(t=>t.n===n);
+  if(!t)return outline(pid);
+  const i=Math.min(t.questions.length,Math.max(1,Number(index)||1)),q=t.questions[i-1],c=counts(pid,t);
+  let h='<div class="exam-workspace">';
+  h+='<div class="workspace-breadcrumb"><a href="#/">Papers</a><span>/</span><a href="#/'+pid+'">'+(pid==='aat'?'Official sample':'Acorn mock')+'</a><span>/</span><strong>Task '+n+'</strong></div>';
+  h+='<div class="workspace-context"><div><div class="eyebrow">TASK '+n+' OF 7 · '+t.marks+' MARKS</div><h1>'+esc(t.title)+'</h1><p>'+c.answered+' of '+t.questions.length+' attempted · '+c.reviewed+' model answers opened</p></div><div class="question-fraction">'+i+' <small>/ '+t.questions.length+'</small></div></div>';
+  h+='<div class="question-track" role="progressbar" aria-label="Question position" aria-valuemin="1" aria-valuemax="'+t.questions.length+'" aria-valuenow="'+i+'"><span style="width:'+(i/t.questions.length*100)+'%"></span></div>';
+  h+='<nav class="jumpnav" aria-label="Jump between questions"><div class="jump-list">';
+  t.questions.forEach((item,j)=>{const attemptedNow=attempted(pid,item.ref),viewed=!!progress.viewed[key(pid,item.ref)];
+   h+='<a class="jump-button'+(attemptedNow?' attempted':'')+(viewed?' reviewed':'')+(j+1===i?' current':'')+'" href="'+href(pid,n,j+1)+'" aria-label="Question '+esc(item.ref)+(attemptedNow?', attempted':'')+'"'+(j+1===i?' aria-current="step"':'')+'>'+esc(item.ref)+'</a>';
+  });h+='</div></nav>';
+  h+=question(pid,t,q,i-1);
+  const prev=i>1?href(pid,n,i-1):(n>1?href(pid,n-1,p.tasks[n-2].questions.length):'#/'+pid);
+  const next=i<t.questions.length?href(pid,n,i+1):(n<7?href(pid,n+1,1):'#/'+pid);
+  const nextLabel=i<t.questions.length?'Next question →':n<7?'Next task →':'Paper overview ✓';
+  h+='<nav class="task-controls" aria-label="Question navigation"><a class="btn secondary" href="'+prev+'">← Previous</a><a class="btn" href="'+next+'">'+nextLabel+'</a></nav>';
+  h+='</div>';return h;
 }
 function render(){
-const hash=location.hash||'#/';const m=hash.match(/^#\/(aat|acorn)(?:\/([1-7]))?$/);
-let h;
-if(!m)h=start();else if(!m[2])h=outline(m[1]);else {const n=Number(m[2]);if(!progress.last||progress.last.paper!==m[1]||progress.last.task!==n){progress.last={paper:m[1],task:n,ref:null};save();}h=showTask(m[1],n);}
-root.innerHTML=h;
-const p=m?papers[m[1]]:null;
-document.title=(p?p.title+' · ':'')+'AAT Exam Paper Reviews';
+  const hash=location.hash||'#/';const m=hash.match(/^#\/(aat|acorn)(?:\/([1-7])(?:\/(\d+))?)?$/);
+  let h;
+  if(!m)h=start();
+  else if(!m[2])h=outline(m[1]);
+  else {
+    const n=Number(m[2]),t=papers[m[1]].tasks[n-1],idx=Math.min(t.questions.length,Math.max(1,Number(m[3])||1));
+    const ref=key(m[1],t.questions[idx-1].ref);
+    if(!progress.last||progress.last.paper!==m[1]||progress.last.task!==n||progress.last.ref!==ref){
+      progress.last={paper:m[1],task:n,ref};save();
+    }
+    h=showTask(m[1],n,idx);
+  }
+  root.innerHTML=h;
+  const p=m?papers[m[1]]:null;
+  document.title=(p?p.title+' · ':'')+'AAT Exam Paper Reviews';
 }
 root.addEventListener('click',e=>{
 const check=e.target.closest('[data-check-paper]');
@@ -154,11 +179,7 @@ if(check&&root.contains(check)){
  if(output)output.innerHTML=answerFeedback(pid,q);
  return;
 }
-const jump=e.target.closest('[data-jump-id]');if(!jump||!root.contains(jump))return;
-const target=document.getElementById(jump.dataset.jumpId);
-if(!target)return;target.open=true;
-target.scrollIntoView({behavior:'auto',block:'start'});
-const heading=target.querySelector('summary');if(heading&&heading.focus)heading.focus({preventScroll:true});
+// Question links use normal hash navigation so Back works on phones and laptops.
 });
 root.addEventListener('change',e=>{
 const el=e.target;if(!el.matches('[data-structured-key]'))return;
@@ -176,10 +197,7 @@ progress.drafts[v.dataset.draft]=v.value;save();
 root.addEventListener('toggle',e=>{
 const d=e.target;if(!d||!d.open||!d.matches)return;
 if(d.matches('details[data-reveal]')){progress.viewed[d.dataset.reveal]=Date.now();save();}
-if(d.matches('details[data-question]')){
-const hash=location.hash||'';const m=hash.match(/^#\/(aat|acorn)\/([1-7])$/);
-if(m){progress.last={paper:m[1],task:Number(m[2]),ref:d.dataset.question};save();}
-}
+
 },true);
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0);});
 render();
