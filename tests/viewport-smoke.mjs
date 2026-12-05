@@ -103,6 +103,7 @@ for(let task=1;task<=7;task++){
  }
 }}
 await ok(seen===85,tag+' all source-paper questions');
+console.log('Saved before reset',JSON.stringify(await page.evaluate(()=>JSON.parse(localStorage.getItem('ba-paper-review-20261205')).responses['aat:1(b)(ii)'])));
 await page.goto(BASE+'/index.html#/settings');
 await page.locator('.settings-page h1').waitFor();
 await ok(await page.locator('.settings-group').count()===7,tag+' section settings');
@@ -114,7 +115,7 @@ await page.locator('button[data-scope="paper-question"][data-id="aat"][data-deta
 await page.goto(BASE+'/papers/review.html#/aat/1/1');
 await ok(!(await page.locator('input[type=radio][data-part="0"][value="True"]').isChecked()),tag+' only selected question reset');
 await page.goto(BASE+'/papers/review.html#/aat/1/3');
-await ok((await page.locator('select').nth(0).inputValue())==='Wide span',tag+' neighbour preserved');
+await ok((await page.locator('select').nth(0).inputValue())==='Wide span',tag+' neighbour preserved: '+JSON.stringify(await page.evaluate(()=>({value:document.querySelector('select')?.value,saved:JSON.parse(localStorage.getItem('ba-paper-review-20261205')).responses['aat:1(b)(ii)'],route:location.hash}))));
 await page.goto(BASE+'/index.html#/topic/1.1/0');
 await page.locator('.concept').first().waitFor();
 await ok(await page.locator('.learning-points li').count()>0,tag+' teaching bullets');
