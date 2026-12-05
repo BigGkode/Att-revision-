@@ -44,9 +44,11 @@ await page.reload();
 await ok(await page.locator('input[type=radio][data-part="0"][value="True"]').isChecked(),tag+' saved selection');
 await page.locator('.task-controls .btn').last().click();
 await page.waitForURL('**/papers/review.html#/aat/1/2');
+await page.locator('[data-question="aat:1(b)(i)"]').waitFor();
 await ok(await page.locator('.exam-single').getAttribute('data-question')==='aat:1(b)(i)',tag+' next question');
 await page.locator('.jump-button[href="#/aat/1/3"]').click();
 await page.waitForURL('**/papers/review.html#/aat/1/3');
+await page.locator('[data-question="aat:1(b)(ii)"]').waitFor();
 let card=page.locator('.exam-single');
 await ok(await card.locator('select').count()===3,tag+' matching selectors');
 await card.locator('select').nth(0).selectOption('Wide span');
@@ -80,7 +82,7 @@ for(let task=1;task<=7;task++){
  await ok(await page.locator('.jump-button').count()===total,tag+' '+paper+task+' question rail');
  await fit(page,tag+' '+paper+task);
  for(let index=1;index<=total;index++){
-  if(index>1){await page.locator('.task-controls .btn').last().click();await page.waitForURL('**/papers/review.html#/'+paper+'/'+task+'/'+index);}
+  if(index>1){await page.locator('.task-controls .btn').last().click();await page.waitForURL('**/papers/review.html#/'+paper+'/'+task+'/'+index);await page.locator('.jump-button.current[href="#/'+paper+'/'+task+'/'+index+'"]').waitFor();}
   const q=page.locator('.exam-single');seen++;
   await ok(await q.count()===1,tag+' one question '+paper+task+'/'+index);
   await ok(await q.locator('.single-question-heading h2').count()===1,tag+' heading '+paper+task+'/'+index);
