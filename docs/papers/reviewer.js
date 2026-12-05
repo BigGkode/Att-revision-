@@ -3,15 +3,17 @@
 const root=document.getElementById('review-app');
 const papers={aat:PAPER_AAT,acorn:PAPER_ACORN};
 const KEY='ba-paper-review-20261205';
-let progress={drafts:{},viewed:{},last:null};
-try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&typeof saved==='object')progress={drafts:saved.drafts||{},viewed:saved.viewed||{},last:saved.last||null};}catch(_){}
+let progress={drafts:{},viewed:{},responses:{},checked:{},last:null};
+try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&typeof saved==='object')progress={drafts:saved.drafts||{},viewed:saved.viewed||{},responses:saved.responses||{},checked:saved.checked||{},last:saved.last||null};}catch(_){}
 const save=()=>{let ok=true;try{localStorage.setItem(KEY,JSON.stringify(progress));}catch(_){ok=false;}const error=document.getElementById('paper-save-warning');if(error){error.hidden=ok;}return ok;};
 const esc=v=>String(v===undefined||v===null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 const totalParts=p=>p.tasks.reduce((n,t)=>n+t.questions.length,0);
 const key=(pid,ref)=>pid+':'+ref;
+const formFor=(pid,ref)=>PAPER_FORMS[pid]&&PAPER_FORMS[pid][ref];
 const href=(pid,n)=>'#/'+pid+'/'+n;
 const idFor=(pid,ref)=>'q-'+pid+'-'+ref.replace(/[^a-z0-9]+/gi,'-');
-const counts=(pid,task)=>({answered:task.questions.filter(q=>(progress.drafts[key(pid,q.ref)]||'').trim().length>0).length,reviewed:task.questions.filter(q=>!!progress.viewed[key(pid,q.ref)]).length});
+const attempted=(pid,ref)=>!!(progress.drafts[key(pid,ref)]||'').trim()||Object.values(progress.responses[key(pid,ref)]||{}).some(v=>v!==''&&v!=='0');
+const counts=(pid,task)=>({answered:task.questions.filter(q=>attempted(pid,q.ref)).length,reviewed:task.questions.filter(q=>!!progress.viewed[key(pid,q.ref)]).length});
 const back=()=>'<div class="paper-nav"><a class="other" href="#/">← Both paper reviews</a><a class="other" href="../index.html">Back to lessons</a></div>';
 const issueParts=p=>p.tasks.flatMap(t=>t.questions.filter(q=>q.issue).map(q=>({ref:q.ref,issue:q.issue,task:t.n})));
 const verifyLinks={"aat:2(c)(i)":["Companies Act 2006, section 414","https://www.legislation.gov.uk/ukpga/2006/46/section/414"],"acorn:2(d)":["GOV.UK: no partnership size maximum","https://www.gov.uk/guidance/technical-guidance-for-official-receivers/52-partnerships"],"acorn:3(e)":["NCSC: cloud data still needs backups","https://www.ncsc.gov.uk/collection/cloud/using-cloud-services-securely/using-saas-securely"],"acorn:1(a)":["GOV.UK: charity trading and tax","https://www.gov.uk/guidance/charities-and-trading"]};
@@ -59,7 +61,7 @@ const c=counts(pid,t);
 let h=back()+'<div class="task-head"><div class="eyebrow">'+(pid==='aat'?'AAT SAMPLE':'ACORN MOCK')+' · TASK '+n+' OF 7</div><h1>'+esc(t.title)+'</h1><p>'+t.questions.length+' assessed parts · '+t.marks+' marks · '+c.answered+' attempted · '+c.reviewed+' reviewed</p></div><div class="step-indicators" aria-label="Choose task">';
 p.tasks.forEach(x=>h+='<a href="'+href(pid,x.n)+'" aria-label="Task '+x.n+'" title="Task '+x.n+'"'+(x.n===n?' class="now"':'')+'></a>');h+='</div>';
 h+='<nav class="jumpnav" aria-label="Jump to a question"><span>Questions</span><div class="jump-list">';
-for(const q of t.questions){const k=key(pid,q.ref),attempted=!!(progress.drafts[k]||'').trim(),viewed=!!progress.viewed[k];h+='<button type="button" class="jump-button'+(attempted?' attempted':'')+(viewed?' reviewed':'')+'" data-jump-id="'+esc(idFor(pid,q.ref))+'" aria-label="Go to question '+esc(q.ref)+(attempted?', answered':'')+'">'+esc(q.ref)+(attempted?' ✓':'')+'</button>';}
+for(const q of t.questions){const k=key(pid,q.ref),attempted=!!(progress.drafts[k]||'').trim()||Object.values(progress.responses[k]||{}).some(v=>v!==''&&v!=='0'),viewed=!!progress.viewed[k];h+='<button type="button" class="jump-button'+(attempted?' attempted':'')+(viewed?' reviewed':'')+'" data-jump-id="'+esc(idFor(pid,q.ref))+'" aria-label="Go to question '+esc(q.ref)+(attempted?', answered':'')+'">'+esc(q.ref)+(attempted?' ✓':'')+'</button>';}
 h+='</div></nav>';
 h+='<p class="small" style="margin:17px 0">All references match the supplied paper. Each model follows its published key where possible; suspected inconsistencies are highlighted.</p>';
 for(let i=0;i<t.questions.length;i++)h+=question(pid,t,t.questions[i],i);
