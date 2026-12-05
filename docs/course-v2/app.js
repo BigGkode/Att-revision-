@@ -56,17 +56,24 @@
     return out;
   }
   function learn(t,s){
-    const items=t.concepts.slice(s*3,s*3+3);
-    let out='<div class="reading"><div class="eyebrow">LEARN · PART '+(s+1)+' OF '+count(t)+'</div>';
-    if(s===0)out+='<div class="intro"><h2>First, understand the idea</h2><p>'+esc(t.intro)+'</p></div>';
-    items.forEach(c=>{
-      out+='<article class="concept"><div class="concept-code">SYLLABUS '+esc(c.code)+'</div><h2>'+esc(c.title)+'</h2><p>'+esc(c.explain)+'</p><div class="example"><strong>In a real business</strong><p>'+esc(c.example)+'</p></div><details class="pitfall"><summary>Common exam mistake</summary><p>'+esc(c.trap)+'</p></details></article>';
-    });
-    if(s===count(t)-1)out+='<div class="takeaway"><strong>Remember for the exam</strong><p>'+esc(t.tip)+'</p></div>';
-    out+='</div>';
-    return out;
-  }
-  function shuffle(q,seedText){
+  const items=t.concepts.slice(s*3,s*3+3);
+  let out='<div class="reading"><div class="eyebrow">LEARN · PART '+(s+1)+' OF '+count(t)+'</div>';
+  if(s===0)out+='<div class="intro"><h2>What this chapter teaches</h2><p>'+esc(t.intro)+'</p></div>';
+  items.forEach(c=>{
+    out+='<article class="concept"><div class="concept-code">SYLLABUS '+esc(c.code)+'</div><h2>'+esc(c.title)+'</h2>';
+    out+='<section class="learning-section"><h3>Understand the idea</h3><p class="concept-meaning">'+esc(c.meaning||c.explain)+'</p></section>';
+    if(c.keyPoints&&c.keyPoints.length){out+='<section class="learning-section"><h3>Key points to remember</h3><ul class="learning-points">'+c.keyPoints.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></section>';}
+    out+='<section class="learning-section example"><h3>How it works in a business</h3>';
+    const exampleParts=c.exampleSteps&&c.exampleSteps.length?c.exampleSteps:[c.example];
+    if(exampleParts.length>1){out+='<ol class="example-steps">'+exampleParts.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ol>';}
+    else out+='<p>'+esc(c.example)+'</p>';
+    out+='</section><details class="pitfall"><summary>Exam watch-out</summary><p>'+esc(c.trap)+'</p></details></article>';
+  });
+  if(s===count(t)-1)out+='<div class="takeaway"><strong>What matters in the exam</strong><p>'+esc(t.tip)+'</p></div>';
+  out+='</div>';
+  return out;
+}
+function shuffle(q,seedText){
     const a=q.options.map((label,index)=>({label,index}));
     let seed=123456;const str=seedText+'|'+q.prompt;
     for(let i=0;i<str.length;i++)seed=(Math.imul(seed,31)+str.charCodeAt(i))>>>0;
