@@ -134,6 +134,50 @@ for(const config of devices){
     await ok(paperPosition==='static',tag+' paper navigation must not cover a phone keyboard');
     await ok(lessonPosition==='static',tag+' lesson navigation must not cover a phone keyboard');
   }
+
+  // Exercise matching and multi-select in their real formats.
+  await page.goto(BASE+'/papers/review.html#/aat/1');
+  const matching=page.locator('details[data-question="aat:1(b)(ii)"]');
+  await matching.locator('summary').first().click();
+  const selects=matching.locator('select[data-structured-key]');
+  await ok((await selects.count())===3,tag+' the organisational structure question uses three matching selectors');
+  await selects.nth(0).selectOption('Wide span');
+  await selects.nth(1).selectOption('Decentralised');
+  await selects.nth(2).selectOption('Centralised');
+  await matching.locator('button[data-check-paper]').click();
+  await ok((await matching.locator('.check-result').textContent()).includes('3 of 3'),tag+' matching answer check');
+  const ethics=page.locator('details[data-question="aat:1(d)(iii)"]');
+  await ethics.locator('summary').first().click();
+  await ethics.locator('input[type=checkbox][data-part="1"]').check();
+  await ethics.locator('input[type=checkbox][data-part="3"]').check();
+  await ethics.locator('button[data-check-paper]').click();
+  await ok((await ethics.locator('.check-result').textContent()).includes('2 of 2'),tag+' select-two question check');
+  await page.reload();
+  await ok((await page.locator('details[data-question="aat:1(b)(ii)"] select').nth(1).inputValue())==='Decentralised',tag+' matching answers persist');
+  await ok(await page.locator('details[data-question="aat:1(d)(iii)"] input[type=checkbox][data-part="3"]').isChecked(),tag+' multiple selections persist');
+  await widthCheck(page,tag+' matching section');
+
+  // Clear a single question through Settings; retain neighbouring paper answers.
+  await page.goto(BASE+'/index.html#/settings');
+  await page.locator('.settings-page h1').waitFor();
+  await ok((await page.locator('.settings-group').count())===7,tag+' settings has five outcomes and two papers');
+  await widthCheck(page,tag+' settings overview');
+  await page.locator('details.settings-group').nth(5).locator('summary').first().click();
+  await page.locator('details.settings-group').nth(5).locator('details.settings-topic').first().locator('summary').first().click();
+  page.once('dialog',d=>d.accept());
+  await page.locator('button[data-scope="paper-question"][data-id="aat"][data-detail="1(a)"]').click();
+  await page.goto(BASE+'/papers/review.html#/aat/1');
+  await page.locator('details.question').first().waitFor();
+  await ok(!(await page.locator('details[data-question="aat:1(a)"] input[type=radio][data-part="0"][value="True"]').isChecked()),tag+' cleared only AAT 1a');
+  await ok((await page.locator('details[data-question="aat:1(b)(ii)"] select').nth(0).inputValue())==='Wide span',tag+' preserved AAT matching answer');
+  await page.goto(BASE+'/index.html#/settings');
+  await page.locator('details.settings-group').nth(0).locator('summary').first().click();
+  await page.locator('details.settings-group').nth(0).locator('details.settings-topic').first().locator('summary').first().click();
+  const resetCheck=page.locator('button[data-scope="course-stage"][data-id="1.1"][data-extra="check"]');
+  await ok(await resetCheck.count()===1,tag+' check-only reset option exists');
+  await ok((await page.locator('button[data-scope="paper-task"]').count())===14,tag+' all paper task reset controls available');
+  await ok((await page.locator('button[data-scope="paper-question"]').count())===85,tag+' all individual paper resets available');
+  await widthCheck(page,tag+' expanded settings');
   await ok(issues.length===0,tag+' browser errors: '+issues.join('; '));
   console.log(tag+' PASSED');
   await context.close();
