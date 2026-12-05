@@ -3,13 +3,15 @@
 const root=document.getElementById('review-app');
 const papers={aat:PAPER_AAT,acorn:PAPER_ACORN};
 const KEY='ba-paper-review-20261205';
-let progress={drafts:{},viewed:{}};
-try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&typeof saved==='object')progress={drafts:saved.drafts||{},viewed:saved.viewed||{}};}catch(_){}
+let progress={drafts:{},viewed:{},last:null};
+try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&typeof saved==='object')progress={drafts:saved.drafts||{},viewed:saved.viewed||{},last:saved.last||null};}catch(_){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(progress));}catch(_){}};
 const esc=v=>String(v===undefined||v===null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 const totalParts=p=>p.tasks.reduce((n,t)=>n+t.questions.length,0);
 const key=(pid,ref)=>pid+':'+ref;
 const href=(pid,n)=>'#/'+pid+'/'+n;
+const idFor=(pid,ref)=>'q-'+pid+'-'+ref.replace(/[^a-z0-9]+/gi,'-');
+const counts=(pid,task)=>({answered:task.questions.filter(q=>(progress.drafts[key(pid,q.ref)]||'').trim().length>0).length,reviewed:task.questions.filter(q=>!!progress.viewed[key(pid,q.ref)]).length});
 const back=()=>'<div class="paper-nav"><a class="other" href="#/">← Both paper reviews</a><a class="other" href="../index.html">Back to lessons</a></div>';
 const issueParts=p=>p.tasks.flatMap(t=>t.questions.filter(q=>q.issue).map(q=>({ref:q.ref,issue:q.issue,task:t.n})));
 const verifyLinks={"aat:2(c)(i)":["Companies Act 2006, section 414","https://www.legislation.gov.uk/ukpga/2006/46/section/414"],"acorn:2(d)":["GOV.UK: no partnership size maximum","https://www.gov.uk/guidance/technical-guidance-for-official-receivers/52-partnerships"],"acorn:3(e)":["NCSC: cloud data still needs backups","https://www.ncsc.gov.uk/collection/cloud/using-cloud-services-securely/using-saas-securely"],"acorn:1(a)":["GOV.UK: charity trading and tax","https://www.gov.uk/guidance/charities-and-trading"]};
@@ -19,7 +21,7 @@ let h='<div class="banner"><div class="eyebrow" style="color:#8fdfd2">EXAM PAPER
 h+='<div class="paper-options">';
 for(const p of [a,b]){
 const seen=p.tasks.flatMap(t=>t.questions).filter(q=>progress.viewed[key(p.id,q.ref)]).length;
-h+='<section class="paper-card"><div class="eyebrow">'+(p.id==='aat'?'OFFICIAL AAT SAMPLE':'INDEPENDENT MOCK')+'</div><h2>'+esc(p.title)+'</h2><p>'+esc(p.version)+'</p><p><strong>7 tasks · 100 marks · '+totalParts(p)+' assessed parts</strong></p><p class="small">'+seen+'/'+totalParts(p)+' model answers viewed on this device. Viewing is not an exam-readiness grade.</p><a class="btn" href="'+href(p.id,1)+'">Review this paper →</a></section>';
+h+='<section class="paper-card"><div class="eyebrow">'+(p.id==='aat'?'OFFICIAL AAT SAMPLE':'INDEPENDENT MOCK')+'</div><h2>'+esc(p.title)+'</h2><p>'+esc(p.version)+'</p><p><strong>7 tasks · 100 marks · '+totalParts(p)+' assessed parts</strong></p><p class="small">'+seen+'/'+totalParts(p)+' model answers viewed on this device. Viewing is not an exam-readiness grade.</p><a class="btn" href="'+href(p.id,progress.last&&progress.last.paper===p.id?progress.last.task:1)+'">'+(progress.last&&progress.last.paper===p.id?'Continue where you left off →':'Review this paper →')+'</a></section>';
 }
 h+='</div><section class="source-note"><strong>About the marking notes</strong><p>The official sample includes AAT model answers and a mark scheme. The mock includes its publisher’s solutions. Our plain-English examiner-style notes are independently written explanations; they are not extra notes issued by AAT examiners. We have flagged contradictions rather than changing published keys without saying so.</p></section>';
 h+='<div class="flag-section"><h2>Important source-answer cautions</h2><p>Both papers contain historical or questionable answer wording. These are highlighted beside the relevant question and summarised here so they are not taught as reliable current rules.</p><ul>';
@@ -31,7 +33,7 @@ return h;
 function outline(pid){
 const p=papers[pid];let h=back()+'<div class="paper-intro"><div class="eyebrow">'+(pid==='aat'?'OFFICIAL SAMPLE':'MOCK EXAM ONE')+'</div><h1>'+esc(p.title)+'</h1><p>'+esc(p.description)+'</p><p><strong>'+p.marks+' marks · 7 tasks · '+totalParts(p)+' assessed parts</strong></p></div><div class="source-note"><strong>Source distinction:</strong> '+esc(p.status)+'</div>';
 h+='<h2>Choose a task</h2><div class="tasklist">';
-p.tasks.forEach(t=>h+='<a class="task-link" href="'+href(pid,t.n)+'"><span class="number">'+t.n+'</span><span class="name">'+esc(t.title)+'</span><span class="points">'+t.marks+' marks · '+t.questions.length+' parts →</span></a>');
+p.tasks.forEach(t=>{const c=counts(pid,t);h+='<a class="task-link" href="'+href(pid,t.n)+'"><span class="number">'+t.n+'</span><span class="name">'+esc(t.title)+'<small class="task-saved">'+c.answered+' attempted · '+c.reviewed+' model answers viewed</small></span><span class="points">'+t.marks+' marks · '+t.questions.length+' parts →</span></a>';});
 h+='</div>';
 if(p.pdf)h+='<p><a href="'+esc(p.pdf)+'" target="_blank" rel="noopener noreferrer">Open the original AAT paper and mark scheme ↗</a></p>';
 else h+='<p class="small">For the original Acorn question wording and marked solution tables, use the PDF supplied with this chat; it has not been republished here.</p>';
