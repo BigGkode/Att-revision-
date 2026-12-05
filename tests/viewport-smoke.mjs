@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import assert from 'node:assert/strict';
 
 const BASE=process.env.BASE_URL||'http://127.0.0.1:8787';
@@ -9,7 +9,8 @@ const devices=[
   {name:'Tablet',viewport:{width:768,height:1024},isMobile:true,hasTouch:true,deviceScaleFactor:2},
   {name:'Laptop',viewport:{width:1366,height:768},isMobile:false,hasTouch:false,deviceScaleFactor:1}
 ];
-const browser=await chromium.launch({headless:true});
+const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+const browser=await engine.launch({headless:true});
 let assertions=0;
 async function ok(condition,message){assertions++;assert.ok(condition,message);}
 async function widthCheck(page,label){
@@ -114,4 +115,4 @@ for(const config of devices){
   await context.close();
 }
 await browser.close();
-console.log('Passed '+assertions+' browser assertions across '+devices.length+' viewports.');
+console.log('Passed '+assertions+' '+engine.name()+' browser assertions across '+devices.length+' viewports.');
