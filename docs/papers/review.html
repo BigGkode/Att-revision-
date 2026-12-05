@@ -16,6 +16,29 @@
 .task-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;position:sticky;z-index:7;bottom:0;background:rgba(244,247,248,.96);border-top:1px solid var(--line);padding:13px 0 max(13px,env(safe-area-inset-bottom));backdrop-filter:blur(8px)}.task-controls .btn{flex:1}.task-controls .btn:last-child{flex:1.2}
 .flag-section{background:#fff8ed;border:1px solid #eddaaf;padding:19px 21px;margin-top:21px;border-radius:8px}.flag-section h2{font-size:1.1rem}.flag-section p{font-size:.86rem;color:#695843}.flag-section ul{margin:7px 0 0;padding-left:20px}.flag-section li{margin:7px 0;font-size:.88rem}.foot{font-size:.78rem;color:var(--muted);border-top:1px solid var(--line);padding:22px 18px;max-width:930px;margin:10px auto}
 
+
+/* Exam question controls mimic each paper's actual task type. */
+.structured-exam{margin:16px 0 8px}
+.structured-exam>.answer-label{margin:0 0 7px;color:#214954}
+.control-instruction{font-size:.87rem;color:var(--muted);margin:0 0 12px}
+.format-row{border:0;padding:0;margin:0 0 17px;min-width:0}
+.format-row legend{font-size:.92rem;font-weight:730;color:var(--ink);line-height:1.55;margin-bottom:8px;padding:0;width:100%}
+.tf-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.selection-options{display:grid;gap:8px}
+.answer-tile{border:1px solid #c9d9dd;border-radius:7px;background:#fff;min-height:45px;padding:10px 12px;display:flex;align-items:center;gap:9px;cursor:pointer;font-size:.9rem;line-height:1.4}
+.answer-tile:has(input:checked){border-color:var(--teal);background:#e7f6f2;font-weight:730}
+.answer-tile input{accent-color:var(--teal);width:18px;height:18px;flex-shrink:0}
+.match-row{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin:13px 0;font-size:.9rem;font-weight:690}
+.match-row select{width:100%;max-width:100%;min-height:44px;padding:10px 11px;border-radius:6px;border:1px solid #b8cbd2;color:var(--ink);background:#fff;font-size:16px}
+.check-controls{margin:20px 0 10px}.check-controls .btn{width:100%}.check-controls .saved{margin-top:9px}
+.check-result{margin:12px 0}.check-result:empty{display:none}
+.marked-answer{border-left:4px solid var(--teal);background:#edf6f4;padding:13px 15px;border-radius:0 6px 6px 0}
+.marked-answer>strong{font-size:.9rem}.marked-answer p{margin:8px 0 0;font-size:.84rem}
+.check-warning{color:#8d4b15}
+.check-detail{padding-left:20px;margin:11px 0 0;display:grid;gap:10px;font-size:.83rem}
+.check-detail li span{display:block;color:#365d64;margin-top:3px}
+.check-incomplete{font-size:.85rem;background:#fff4df;border-left:3px solid #b68430;padding:11px 13px;margin:0}
+
 /* Responsive practice experience: one column on phones, parallel answer/comparison on laptops. */
 html{-webkit-text-size-adjust:100%}
 .question{scroll-margin-top:78px}
@@ -64,7 +87,8 @@ html{-webkit-text-size-adjust:100%}
 <main class="shell" id="review-app"><h1>Paper reviews</h1><p>Loading task-by-task review…</p></main>
 <footer class="foot">Independent explanatory notes based on the supplied papers. Not official AAT examiner commentary. Your private responses save only in your browser.</footer>
 <noscript>This interactive review requires JavaScript.</noscript>
-<script src="./aat.js?v=20261205paper6"></script>
-<script src="./acorn.js?v=20261205paper6"></script>
-<script src="./reviewer.js?v=20261205paper6"></script>
+<script src="./aat.js?v=20261205smart1"></script>
+<script src="./acorn.js?v=20261205smart1"></script>
+<script src="./formats.js?v=20261205smart1"></script>
+<script src="./reviewer.js?v=20261205smart1"></script>
 </body></html>
