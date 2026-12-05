@@ -41,12 +41,77 @@ if(p.pdf)h+='<p><a href="'+esc(p.pdf)+'" target="_blank" rel="noopener noreferre
 else h+='<p class="small">For the original Acorn question wording and marked solution tables, use the PDF supplied with this chat; it has not been republished here.</p>';
 return h;
 }
+
+function answerControls(pid,q){
+ const f=formFor(pid,q.ref),k=key(pid,q.ref),r=progress.responses[k]||{},qid=idFor(pid,q.ref);
+ if(!f)return '';
+ const choice=(part,value,label,type)=>'<label class="answer-tile"><input type="'+type+'" data-structured-key="'+esc(k)+'" data-part="'+part+'" name="input-'+esc(qid)+'-'+part+'" value="'+esc(value)+'"'+(r[String(part)]===String(value)?' checked':'')+'><span>'+esc(label)+'</span></label>';
+ let h='<div class="structured-exam" data-form-for="'+esc(k)+'"><div class="answer-label">Answer in the same format as the paper</div>';
+ if(f.type==='truefalse'){
+    h+='<p class="control-instruction">Select True or False for every statement.</p>';
+    f.rows.forEach((row,i)=>{h+='<fieldset class="format-row"><legend>'+esc(row.label)+'</legend><div class="tf-options">'+choice(i,'True','True','radio')+choice(i,'False','False','radio')+'</div></fieldset>';});
+ }else if(f.type==='single'){
+    h+='<fieldset class="format-row"><legend>Choose ONE answer</legend><div class="selection-options">';
+    f.options.forEach((o,i)=>{h+=choice(0,String(i),o,'radio');});h+='</div></fieldset>';
+ }else if(f.type==='multiple'){
+    h+='<fieldset class="format-row"><legend>Choose '+f.answers.length+' '+(f.answers.length===1?'answer':'answers')+'</legend><div class="selection-options">';
+    f.options.forEach((o,i)=>{h+=choice(i,'1',o,'checkbox');});h+='</div></fieldset>';
+ }else if(f.type==='match'){
+    h+='<p class="control-instruction">Choose a matching answer for each row.</p>';
+    f.rows.forEach((row,i)=>{
+     h+='<label class="match-row"><span>'+esc(row.label)+'</span><select data-structured-key="'+esc(k)+'" data-part="'+i+'"><option value="">Choose an answer</option>';
+     f.choices.forEach(o=>{h+='<option value="'+esc(o)+'"'+(r[String(i)]===o?' selected':'')+'>'+esc(o)+'</option>';});h+='</select></label>';
+    });
+ }
+ h+='<div class="check-controls"><button type="button" class="btn" data-check-paper="'+esc(pid)+'" data-check-ref="'+esc(q.ref)+'">Check answers</button><p class="saved">Selections save automatically. Scoring compares with the published paper key, not live-exam marking.</p></div>';
+ h+='<div class="check-result" role="status" id="check-'+esc(qid)+'">'+(progress.checked[k]?answerFeedback(pid,q):'')+'</div></div>';
+ return h;
+}
+function formScore(f,values){
+ let correct=0,total=0,complete=true,answers=[];
+ if(f.type==='truefalse'||f.type==='match'){
+   total=f.rows.length;
+   f.rows.forEach((row,i)=>{
+     const v=values[String(i)]||'';
+     if(!v)complete=false;
+     if(v===row.answer)correct++;
+     answers.push({label:row.label,expected:row.answer,actual:v});
+   });
+ }else if(f.type==='single'){
+   total=1;
+   let v=values['0']||'';
+   if(!v)complete=false;
+   if(v===String(f.answer))correct=1;
+   answers.push({label:'Your choice',expected:f.options[f.answer],actual:v?f.options[Number(v)]:''});
+ }else if(f.type==='multiple'){
+   total=f.answers.length;
+   let selected=f.options.map((_,i)=>i).filter(i=>values[String(i)]==='1');
+   if(selected.length!==total)complete=false;
+   correct=selected.filter(i=>f.answers.includes(i)).length;
+   answers.push({label:'Correct selections',expected:f.answers.map(i=>f.options[i]).join(' · '),actual:selected.map(i=>f.options[i]).join(' · ')});
+ }
+ return {correct,total,complete,answers};
+}
+function answerFeedback(pid,q){
+ const f=formFor(pid,q.ref),k=key(pid,q.ref),score=formScore(f,progress.responses[k]||{});
+ if(!score.complete)return '<p class="check-incomplete">Complete all '+(f.type==='multiple'?score.total+' selections':'questions')+' before checking your response.</p>';
+ let h='<div class="marked-answer"><strong>'+score.correct+' of '+score.total+' answer choices match the published key</strong>';
+ if(q.issue)h+='<p class="check-warning">This paper has a flagged answer-key issue. The score reflects its printed key, not a recommendation to memorise an outdated rule.</p>';
+ if(score.correct===score.total)h+='<p>Correct selections. Open the model answer for the full explanation.</p>';
+ else{
+ h+='<p>Compare your answer with the key. Then read the model explanation to understand why.</p><ul class="check-detail">';
+ score.answers.forEach(a=>h+='<li><b>'+esc(a.label)+'</b><span>Published answer: '+esc(a.expected)+'</span></li>');
+ h+='</ul>';
+ }
+ h+='</div>';return h;
+}
 function question(pid,t,q,i){
 const k=key(pid,q.ref),draft=progress.drafts[k]||'',source=papers[pid],qid=idFor(pid,q.ref);
 let h='<details class="question" id="'+esc(qid)+'" data-question="'+esc(k)+'"'+(i===0?' open':'')+'><summary><span class="qref">'+esc(q.ref)+'</span><span class="qsummary"><strong>'+esc(q.focus)+'</strong><small>'+q.marks+' '+(q.marks===1?'mark':'marks')+' · Paper p. '+q.page+' · Solution p. '+q.scheme+'</small></span><span class="chev" aria-hidden="true">›</span></summary><div class="question-body">';
 if(q.issue){const link=verifyLinks[k];h+='<div class="source-warning"><strong>Source-answer caution</strong><p>'+esc(q.issue)+'</p>'+(link?'<p style="margin-top:8px"><a href="'+esc(link[1])+'" target="_blank" rel="noopener noreferrer">'+esc(link[0])+' ↗</a></p>':'')+'</div>';}
 h+='<div class="work-grid"><div class="response-pane"><p class="question-focus"><strong>Your turn:</strong> read the brief above and try an answer. This is a paraphrase of the paper question.</p>';
-h+='<label class="answer-label" for="draft-'+esc(k)+'">Write your answer</label><textarea id="draft-'+esc(k)+'" data-draft="'+esc(k)+'" rows="5" spellcheck="true" placeholder="Write what you think. Your work is saved as you type.">'+esc(draft)+'</textarea><p class="saved">Saved on this device as you type · Self-marking only</p>';
+if(formFor(pid,q.ref))h+=answerControls(pid,q);
+else h+='<label class="answer-label" for="draft-'+esc(k)+'">Write your answer</label><textarea id="draft-'+esc(k)+'" data-draft="'+esc(k)+'" rows="5" spellcheck="true" placeholder="Write what you think. Your work is saved as you type.">'+esc(draft)+'</textarea><p class="saved">Saved on this device as you type · Self-marking only</p>';
 if(q.lesson)h+='<a class="lesson-link" href="../index.html#/topic/'+esc(q.lesson)+'/0">Need help? Learn topic '+esc(q.lesson)+' →</a>';
 h+='</div><div class="model-pane"><details class="reveal" data-reveal="'+esc(k)+'"><summary>Show model answer and marking notes</summary><div class="answer"><strong>Model answer / published-key response</strong><p>'+esc(q.model)+'</p><hr><strong>Examiner-style notes · our analysis</strong><p>'+esc(q.examiner)+'</p></div></details><p class="reveal-help">Try the question first, then compare. The model stays hidden until you open it.</p></div></div>';
 h+='<p class="qsource">';
