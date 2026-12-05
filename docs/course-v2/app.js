@@ -13,7 +13,7 @@
   } catch (_) {}
   let notice='';
   function esc(v){return String(v===undefined||v===null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-  function save(){state.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(state));}catch(_){notice='Progress could not be saved in this browser.';}}
+  function save(){state.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(state));return true;}catch(_){notice='Progress could not be saved in this browser. Copy your answer before leaving.';return false;}}
   function count(t){return Math.ceil(t.concepts.length/3);}
   function steps(t){return count(t)+4;}
   function phase(t,s){const n=count(t);return s<n?'Learn':s<n+2?'Check':s===n+2?'Apply':'Exam';}
@@ -186,9 +186,9 @@
     const field=e.target;
     if(!field.matches('textarea[data-draft]'))return;
     const route=readRoute(),kind=field.dataset.draft,key=route.id+':'+kind;
-    state.drafts[key]=field.value;save();
+    state.drafts[key]=field.value;const stored=save();
     const indicator=document.getElementById('save-note');
-    if(indicator)indicator.textContent='Saved on this device.';
+    if(indicator)indicator.textContent=stored?'Saved on this device.':'Saving is unavailable. Copy your answer before leaving this page.';
   });
   window.addEventListener('hashchange',()=>{notice='';draw();window.scrollTo(0,0);});
   draw();
