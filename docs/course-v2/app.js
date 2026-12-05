@@ -22,7 +22,7 @@
     return '<button type="button" class="btn '+(opts.secondary?'secondary ':'')+(opts.quiet?'quiet ':'')+'" data-action="'+esc(action)+'"'+(opts.id?' data-id="'+esc(opts.id)+'"':'')+(opts.step!==undefined?' data-step="'+esc(opts.step)+'"':'')+(opts.choice!==undefined?' data-choice="'+esc(opts.choice)+'"':'')+(opts.disabled?' disabled':'')+'>'+esc(label)+'</button>';
   }
   function link(url,label){return '<a class="link" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' <span aria-hidden="true">↗</span></a>';}
-  function header(){return '<header class="topbar"><button type="button" class="brand" data-action="home" aria-label="Back to course home"><span class="brand-mark">BA</span><span>AAT Level 3 <small>Business Awareness</small></span></button><nav aria-label="Main navigation">'+button('Course','home',{quiet:true})+button('Exam guide','guide',{quiet:true})+'</nav></header>';}
+  function header(){return '<header class="topbar"><button type="button" class="brand" data-action="home" aria-label="Back to course home"><span class="brand-mark">BA</span><span>AAT Level 3 <small>Business Awareness</small></span></button><nav aria-label="Main navigation">'+button('Course','home',{quiet:true})+button('Exam guide','guide',{quiet:true})+button('Both papers','papers',{quiet:true})+'</nav></header>';}
   function footer(){return '<footer class="foot"><p>Independent revision resource. Not produced, approved or endorsed by AAT. Progress is saved on this device only.</p><details><summary>Manage saved progress</summary><p>Reset removes answers and progress stored by this app on this device.</p>'+button('Reset all progress','reset',{secondary:true})+'</details></footer>';}
   function progress(){const finished=modules.filter(t=>state.completed[t.id]).length;return {finished,percent:Math.round(finished/modules.length*100)};}
   function home(){
@@ -30,6 +30,7 @@
     const next=byId(state.current)&&!state.completed[state.current]?byId(state.current):modules.find(t=>!state.completed[t.id]);
     const idx=next?Math.min((state.positions&&state.positions[next.id])||0,steps(next)-1):0;
     let output='<section class="hero"><div class="eyebrow">YOUR REVISION COURSE</div><h1>Understand it.<br>Then use it.</h1><p>Clear explanations, genuine business examples, questions with feedback and independent exam-style practice.</p><div class="hero-actions">'+(next?button((state.started[next.id]?'Continue: ':'Start: ')+next.title,'open',{id:next.id,step:state.started[next.id]?idx:0}):button('Review a topic','open',{id:modules[0].id,step:0}))+'</div></section>';
+    output+='<section class="resource-strip"><strong>Both exam papers reviewed, question by question</strong><p>Official AAT sample and Acorn mock: every assessed part, model answer, examiner-style notes and page references.</p>'+button('Open both paper reviews','papers')+'</section>';
     output+='<section class="overview" aria-label="Course progress"><div><strong>'+p.finished+' <small>/ 15 topics</small></strong><span>completed</span></div><div class="overview-main"><div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p.percent+'" aria-label="Topics completed"><div style="width:'+p.percent+'%"></div></div><span>'+p.percent+'% of topics completed</span></div></section>';
     output+='<div class="section-title"><h2>Choose a topic</h2><p>Five learning outcomes · 15 focused chapters</p></div>';
     COURSE.outcomes.forEach((lo,i)=>{
@@ -139,6 +140,7 @@
     const action=trigger.dataset.action,route=readRoute(),t=route.page==='topic'?byId(route.id):null,s=route.step,n=t?count(t):0;
     if(action==='home')return to('#/');
     if(action==='guide')return to('#/guide');
+    if(action==='papers'){window.location.href='./papers/review.html';return;}
     if(action==='open')return jump(trigger.dataset.id,Number(trigger.dataset.step));
     if(action==='previous')return jump(t.id,s-1);
     if(action==='next'){
