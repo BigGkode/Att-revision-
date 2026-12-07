@@ -43,18 +43,37 @@
     output+='<div class="resource-strip"><strong>Preparing for the real assessment?</strong><p>See the official 7-task format and the original AAT sample assessment.</p>'+button('Exam guide and official paper','guide',{secondary:true})+'</div>';
     return output;
   }
-  function revision(id){
+  const revisionAreas=[
+    ['Business & governance','Ownership, liability, finance and risk'],
+    ['Business environment','PESTLE, markets and sustainability'],
+    ['Professional ethics','Ethical threats, safeguards and reporting'],
+    ['Technology & security','Accounting technology, data protection and cyber risks'],
+    ['Information & communication','Big data, charts and stakeholder communication']
+  ];
+  function revisionLink(path,title,description){
+    return '<a class="revision-tile" href="#/revision/'+esc(path)+'"><span><strong>'+esc(title)+'</strong>'
+      +(description?'<small>'+esc(description)+'</small>':'')+'</span><span aria-hidden="true">→</span></a>';
+  }
+  function revision(id,area){
+    if(area){
+      const topics=modules.filter(t=>t.lo===area).map(t=>revisionLink(t.id,t.title)).join('');
+      return '<section class="page-narrow revision-page"><a class="link" href="#/revision">← All revision areas</a><h1>'+esc(revisionAreas[area-1][0])+'</h1><div class="revision-tiles">'+topics+'</div></section>';
+    }
     if(!id){
-      const topics=modules.map(t=>'<li><a class="link" href="#/revision/'+esc(t.id)+'">'+esc(t.id+' '+t.title)+'</a></li>').join('');
-      return '<section class="page-narrow revision-page"><h1>Quick Revision</h1><p>Choose a topic to recap, apply and test.</p><ul class="learning-points">'+topics+'</ul></section>';
+      const areas=revisionAreas.map(([title,description],i)=>revisionLink('area/'+(i+1),title,description)).join('');
+      return '<section class="page-narrow revision-page"><h1>Quick Revision</h1><p>Choose an area to revise.</p><div class="revision-tiles">'+areas+'</div></section>';
     }
     const topic=byId(id),card=QUICK_REVISION[id];
+    const topics=modules.filter(t=>t.lo===topic.lo);
+    const next=topics[topics.indexOf(topic)+1];
+    const areaHref='#/revision/area/'+topic.lo;
     const points=card.remember.map(point=>'<li>'+esc(point)+'</li>').join('');
-    return '<article class="page-narrow revision-page"><a class="link" href="#/revision">← Quick Revision</a><h1>'+esc(topic.title)+'</h1>'
+    return '<article class="page-narrow revision-page"><a class="link" href="'+areaHref+'">← '+esc(revisionAreas[topic.lo-1][0])+'</a><h1>'+esc(topic.title)+'</h1>'
       +'<section><h2>Remember</h2><ul class="learning-points">'+points+'</ul></section>'
       +'<section class="case"><h2>Apply</h2><p>'+esc(card.example)+'</p></section>'
       +'<section><h2>Test yourself</h2><p>'+esc(card.question)+'</p><details class="case"><summary>Show answer</summary><p>'+esc(card.answer)+'</p></details></section>'
-      +button('Open the full lesson','open',{id,step:0,secondary:true})+'</article>';
+      +'<div class="revision-actions"><a class="btn" href="'+(next?'#/revision/'+esc(next.id):areaHref)+'">'+(next?'Next topic →':'Back to area')+'</a>'
+      +button('Open the full lesson','open',{id,step:0,secondary:true})+'</div></article>';
   }
   function guide(){
     let out='<div class="page-narrow"><div class="eyebrow">EXAM PREPARATION</div><h1>What the assessment asks</h1><p>The AAT Business Awareness sample assessment has <strong>seven tasks, 100 marks and 150 minutes</strong>. Tasks combine selection questions with written reasoning, calculations and interpretation.</p><div class="info-grid"><div class="info"><strong>150 min</strong><span>Time allowed in sample</span></div><div class="info"><strong>7</strong><span>Independent tasks</span></div><div class="info"><strong>100</strong><span>Total marks</span></div></div><h2>Seven areas to practise</h2>';
@@ -256,13 +275,15 @@ function shuffle(q,seedText){
     if(hash==='#/guide')return {page:'guide'};
     const revisionMatch=hash.match(/^#\/revision(?:\/([0-9]+\.[0-9]+))?$/);
     if(revisionMatch&&(!revisionMatch[1]||QUICK_REVISION[revisionMatch[1]]))return {page:'revision',id:revisionMatch[1]};
+    const revisionArea=hash.match(/^#\/revision\/area\/([1-5])$/);
+    if(revisionArea)return {page:'revision',area:Number(revisionArea[1])};
     if(hash==='#/settings')return {page:'settings'};
     return {page:'home'};
   }
   function draw(){
     const route=readRoute();
     document.title=(route.page==='topic'?byId(route.id).title+' · ':route.page==='revision'?'Quick Revision · ':'')+'AAT Business Awareness | Revision';
-    root.innerHTML=header()+'<main class="shell">'+(notice?'<div class="notice" role="status">'+esc(notice)+'</div>':'')+(route.page==='topic'?chapter():route.page==='guide'?guide():route.page==='settings'?settings():route.page==='revision'?revision(route.id):home())+'</main>'+footer();
+    root.innerHTML=header()+'<main class="shell">'+(notice?'<div class="notice" role="status">'+esc(notice)+'</div>':'')+(route.page==='topic'?chapter():route.page==='guide'?guide():route.page==='settings'?settings():route.page==='revision'?revision(route.id,route.area):home())+'</main>'+footer();
   }
   function to(hash){if(window.location.hash===hash){draw();window.scrollTo(0,0);}else window.location.hash=hash;}
   function jump(id,step){const t=byId(id);if(!t)return;state.current=id;state.step=Math.max(0,Math.min(Number(step)||0,steps(t)-1));state.started[id]=true;if(!state.positions)state.positions={};state.positions[id]=state.step;save();to('#/topic/'+id+'/'+state.step);}
