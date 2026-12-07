@@ -22,7 +22,7 @@
     return '<button type="button" class="btn '+(opts.secondary?'secondary ':'')+(opts.quiet?'quiet ':'')+'" data-action="'+esc(action)+'"'+(opts.id?' data-id="'+esc(opts.id)+'"':'')+(opts.step!==undefined?' data-step="'+esc(opts.step)+'"':'')+(opts.choice!==undefined?' data-choice="'+esc(opts.choice)+'"':'')+(opts.disabled?' disabled':'')+'>'+esc(label)+'</button>';
   }
   function link(url,label){return '<a class="link" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' <span aria-hidden="true">↗</span></a>';}
-  function header(){return '<header class="topbar"><button type="button" class="brand" data-action="home" aria-label="Back to course home"><span class="brand-mark">BA</span><span>AAT Level 3 <small>Business Awareness</small></span></button><nav aria-label="Main navigation">'+button('Course','home',{quiet:true})+button('Papers','papers',{quiet:true})+button('Settings','settings',{quiet:true})+'</nav></header>';}
+  function header(){return '<header class="topbar"><button type="button" class="brand" data-action="home" aria-label="Back to course home"><span class="brand-mark">BA</span><span>AAT Level 3 <small>Business Awareness</small></span></button><nav aria-label="Main navigation">'+button('Course','home',{quiet:true})+button('Revision','revision',{quiet:true})+button('Papers','papers',{quiet:true})+button('Settings','settings',{quiet:true})+'</nav></header>';}
   function footer(){return '<footer class="foot"><p>Independent revision resource, not endorsed by AAT. Progress is stored on this browser only.</p>'+button('Manage saved data','settings',{quiet:true})+'</footer>';}
   function progress(){const finished=modules.filter(t=>state.completed[t.id]).length;return {finished,percent:Math.round(finished/modules.length*100)};}
   function home(){
@@ -42,6 +42,19 @@
     });
     output+='<div class="resource-strip"><strong>Preparing for the real assessment?</strong><p>See the official 7-task format and the original AAT sample assessment.</p>'+button('Exam guide and official paper','guide',{secondary:true})+'</div>';
     return output;
+  }
+  function revision(id){
+    if(!id){
+      const topics=modules.map(t=>'<li><a class="link" href="#/revision/'+esc(t.id)+'">'+esc(t.id+' '+t.title)+'</a></li>').join('');
+      return '<section class="page-narrow revision-page"><h1>Quick Revision</h1><p>Choose a topic to recap, apply and test.</p><ul class="learning-points">'+topics+'</ul></section>';
+    }
+    const topic=byId(id),card=QUICK_REVISION[id];
+    const points=card.remember.map(point=>'<li>'+esc(point)+'</li>').join('');
+    return '<article class="page-narrow revision-page"><a class="link" href="#/revision">← Quick Revision</a><h1>'+esc(topic.title)+'</h1>'
+      +'<section><h2>Remember</h2><ul class="learning-points">'+points+'</ul></section>'
+      +'<section class="case"><h2>Apply</h2><p>'+esc(card.example)+'</p></section>'
+      +'<section><h2>Test yourself</h2><p>'+esc(card.question)+'</p><details class="case"><summary>Show answer</summary><p>'+esc(card.answer)+'</p></details></section>'
+      +button('Open the full lesson','open',{id,step:0,secondary:true})+'</article>';
   }
   function guide(){
     let out='<div class="page-narrow"><div class="eyebrow">EXAM PREPARATION</div><h1>What the assessment asks</h1><p>The AAT Business Awareness sample assessment has <strong>seven tasks, 100 marks and 150 minutes</strong>. Tasks combine selection questions with written reasoning, calculations and interpretation.</p><div class="info-grid"><div class="info"><strong>150 min</strong><span>Time allowed in sample</span></div><div class="info"><strong>7</strong><span>Independent tasks</span></div><div class="info"><strong>100</strong><span>Total marks</span></div></div><h2>Seven areas to practise</h2>';
@@ -241,13 +254,15 @@ function shuffle(q,seedText){
     const match=hash.match(/^#\/topic\/([0-9]+\.[0-9]+)\/([0-9]+)$/);
     if(match&&byId(match[1]))return {page:'topic',id:match[1],step:Number(match[2])};
     if(hash==='#/guide')return {page:'guide'};
+    const revisionMatch=hash.match(/^#\/revision(?:\/([0-9]+\.[0-9]+))?$/);
+    if(revisionMatch&&(!revisionMatch[1]||QUICK_REVISION[revisionMatch[1]]))return {page:'revision',id:revisionMatch[1]};
     if(hash==='#/settings')return {page:'settings'};
     return {page:'home'};
   }
   function draw(){
     const route=readRoute();
-    document.title=(route.page==='topic'?byId(route.id).title+' · ':'')+'AAT Business Awareness | Revision';
-    root.innerHTML=header()+'<main class="shell">'+(notice?'<div class="notice" role="status">'+esc(notice)+'</div>':'')+(route.page==='topic'?chapter():route.page==='guide'?guide():route.page==='settings'?settings():home())+'</main>'+footer();
+    document.title=(route.page==='topic'?byId(route.id).title+' · ':route.page==='revision'?'Quick Revision · ':'')+'AAT Business Awareness | Revision';
+    root.innerHTML=header()+'<main class="shell">'+(notice?'<div class="notice" role="status">'+esc(notice)+'</div>':'')+(route.page==='topic'?chapter():route.page==='guide'?guide():route.page==='settings'?settings():route.page==='revision'?revision(route.id):home())+'</main>'+footer();
   }
   function to(hash){if(window.location.hash===hash){draw();window.scrollTo(0,0);}else window.location.hash=hash;}
   function jump(id,step){const t=byId(id);if(!t)return;state.current=id;state.step=Math.max(0,Math.min(Number(step)||0,steps(t)-1));state.started[id]=true;if(!state.positions)state.positions={};state.positions[id]=state.step;save();to('#/topic/'+id+'/'+state.step);}
@@ -257,6 +272,7 @@ function shuffle(q,seedText){
     const action=trigger.dataset.action,route=readRoute(),t=route.page==='topic'?byId(route.id):null,s=route.step,n=t?count(t):0;
     if(action==='home')return to('#/');
     if(action==='guide')return to('#/guide');
+    if(action==='revision')return to('#/revision');
     if(action==='settings')return to('#/settings');
     if(action==='clear-saved')return scopedClear(trigger.dataset.scope,trigger.dataset.id,trigger.dataset.detail,trigger.dataset.extra);
     if(action==='papers'){window.location.href='./papers/review.html';return;}
