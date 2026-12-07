@@ -13,32 +13,11 @@ const formFor=(pid,ref)=>PAPER_FORMS[pid]&&PAPER_FORMS[pid][ref];
 const href=(pid,n,q)=>'#/'+pid+'/'+n+(q?'/'+q:'');
 const idFor=(pid,ref)=>'q-'+pid+'-'+ref.replace(/[^a-z0-9]+/gi,'-');
 const resumeIndex=(pid,n)=>{if(!progress.last||progress.last.paper!==pid||progress.last.task!==n)return 1;const t=papers[pid].tasks[n-1];const i=t.questions.findIndex(q=>key(pid,q.ref)===progress.last.ref);return i>=0?i+1:1;};
-const attempted=(pid,ref)=>!!(progress.drafts[key(pid,ref)]||'').trim()||Object.values(progress.responses[key(pid,ref)]||{}).some(v=>v!==''&&(formFor(pid,ref)?.type!=='multiple'||v==='1'));
+const attempted=(pid,ref)=>!!(progress.drafts[key(pid,ref)]||'').trim()||Object.values(progress.responses[key(pid,ref)]||{}).some(v=>v!==''&&v!=='0');
 const counts=(pid,task)=>({answered:task.questions.filter(q=>attempted(pid,q.ref)).length,reviewed:task.questions.filter(q=>!!progress.viewed[key(pid,q.ref)]).length});
 const back=()=>'<div class="paper-nav"><a class="other" href="#/">← Both paper reviews</a><a class="other" href="../index.html">Back to lessons</a></div>';
 const issueParts=p=>p.tasks.flatMap(t=>t.questions.filter(q=>q.issue).map(q=>({ref:q.ref,issue:q.issue,task:t.n})));
 const verifyLinks={"aat:2(c)(i)":["Companies Act 2006, section 414","https://www.legislation.gov.uk/ukpga/2006/46/section/414"],"acorn:2(d)":["GOV.UK: no partnership size maximum","https://www.gov.uk/guidance/technical-guidance-for-official-receivers/52-partnerships"],"acorn:3(e)":["NCSC: cloud data still needs backups","https://www.ncsc.gov.uk/collection/cloud/using-cloud-services-securely/using-saas-securely"],"acorn:1(a)":["GOV.UK: charity trading and tax","https://www.gov.uk/guidance/charities-and-trading"]};
-
-const bulletPoints=text=>{
- const segments=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter('en',{granularity:'sentence'}).segment(String(text||'')),x=>x.segment):[String(text||'')];
- return '<ul class="quick-points">'+segments.flatMap(s=>s.split(/;\s+|\n+/)).map(s=>s.trim()).filter(Boolean).map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>';
-};
-function answerState(pid,q){
- const k=key(pid,q.ref);
- if(progress.checked[k])return 'Checked';
- if(progress.viewed[k])return 'Model viewed';
- return attempted(pid,q.ref)?'In progress':'Not started';
-}
-function updateStatus(pid,q){
- const el=document.getElementById('answer-state');
- if(el)el.textContent=answerState(pid,q);
- const t=papers[pid].tasks.find(t=>t.questions.includes(q)),c=counts(pid,t);
- const count=document.getElementById('task-progress');
- if(count)count.textContent=c.answered+' of '+t.questions.length+' attempted · '+c.reviewed+' model answers opened';
- const jump=root.querySelector('.jump-button.current');
- if(jump){jump.classList.toggle('attempted',attempted(pid,q.ref));jump.classList.toggle('reviewed',!!progress.viewed[key(pid,q.ref)]);}
-}
-
 function start(){
 const a=papers.aat,b=papers.acorn;
 let h='<div class="banner exam-hero"><div class="eyebrow" style="color:#8fdfd2">EXAM PRACTICE</div><h1>Practise. Check. Improve.</h1><p>Pick a paper, answer one question, check the key points, move on.</p></div>';
@@ -187,16 +166,15 @@ function answerFeedback(pid,q){
 function question(pid,t,q,i){
   const k=key(pid,q.ref),draft=progress.drafts[k]||'',source=papers[pid],qid=idFor(pid,q.ref),hasForm=!!formFor(pid,q.ref);
   let h='<section class="question exam-single" id="'+esc(qid)+'" data-question="'+esc(k)+'">';
-  h+='<div class="single-question-heading"><div class="question-info"><span class="qref">'+esc(q.ref)+'</span><span>'+q.marks+' '+(q.marks===1?'mark':'marks')+'</span><span class="answer-state" id="answer-state" role="status">'+esc(answerState(pid,q))+'</span></div><h2>'+esc(shorterPrompts[k]||q.focus)+'</h2></div>';
+  h+='<div class="single-question-heading"><div class="question-info"><span class="qref">'+esc(q.ref)+'</span><span>'+q.marks+' '+(q.marks===1?'mark':'marks')+'</span></div><h2>'+esc(shorterPrompts[k]||q.focus)+'</h2></div>';
   h+='<div class="question-body">';
   if(q.issue){const link=verifyLinks[k];h+='<div class="source-warning"><strong>Answer-key caution</strong><p>'+esc(q.issue)+'</p>'+(link?'<p style="margin-top:8px"><a href="'+esc(link[1])+'" target="_blank" rel="noopener noreferrer">'+esc(link[0])+' ↗</a></p>':'')+'</div>';}
   h+='<div class="work-grid"><div class="response-pane">';
   if(hasForm)h+=answerControls(pid,q);
   else h+='<label class="answer-label" for="draft-'+esc(k)+'">Your answer</label><textarea id="draft-'+esc(k)+'" data-draft="'+esc(k)+'" rows="5" spellcheck="true" placeholder="Use the scenario facts, explain the issue and support your conclusion.">'+esc(draft)+'</textarea><p class="saved">Saved as you type · Compare with the model when ready</p>';
-  h+='</div><div class="model-pane"><details class="reveal" data-reveal="'+esc(k)+'"'+(progress.viewed[k]?' open':'')+'><summary>Compare answer &amp; examiner guidance</summary><div class="answer">';
-  h+='<h3>Model answer</h3>'+bulletPoints(q.model);
+  h+='</div><div class="model-pane"><details class="reveal" data-reveal="'+esc(k)+'"'+(progress.viewed[k]?' open':'')+'><summary>Model answer</summary><div class="answer">';
+  h+='<p>'+esc(q.model)+'</p>';
   if(essentialMarking[k])h+='<strong>Key points</strong><ul class="marking-notes">'+essentialMarking[k].map(note=>'<li>'+esc(note)+'</li>').join('')+'</ul>';
-  h+='<h3 class="examiner-heading">Examiner guidance</h3>'+bulletPoints(q.examiner);
   h+='</div></details>';
   h+='</div></div>';
   h+='<div class="question-foot"><div class="qsource">';
@@ -212,8 +190,7 @@ function showTask(pid,n,index=1){
   const i=Math.min(t.questions.length,Math.max(1,Number(index)||1)),q=t.questions[i-1],c=counts(pid,t);
   let h='<div class="exam-workspace">';
   h+='<div class="workspace-breadcrumb"><a href="#/">Papers</a><span>/</span><a href="#/'+pid+'">'+(pid==='aat'?'Official sample':'Acorn mock')+'</a><span>/</span><strong>Task '+n+'</strong></div>';
-  h+='<div class="workspace-context"><div><div class="eyebrow">TASK '+n+' OF 7 · '+t.marks+' MARKS</div><h1>'+esc(t.title)+'</h1><p id="task-progress">'+c.answered+' of '+t.questions.length+' attempted · '+c.reviewed+' model answers opened</p></div><div class="question-fraction">'+i+' <small>/ '+t.questions.length+'</small></div></div>';
-  h+='<label class="task-picker">Jump to task<select data-task-picker aria-label="Choose a task">'+p.tasks.map(task=>'<option value="'+href(pid,task.n,resumeIndex(pid,task.n))+'"'+(task.n===n?' selected':'')+'>Task '+task.n+' · '+esc(task.title)+'</option>').join('')+'</select></label>';
+  h+='<div class="workspace-context"><div><div class="eyebrow">TASK '+n+' OF 7 · '+t.marks+' MARKS</div><h1>'+esc(t.title)+'</h1><p>'+c.answered+' of '+t.questions.length+' attempted · '+c.reviewed+' model answers opened</p></div><div class="question-fraction">'+i+' <small>/ '+t.questions.length+'</small></div></div>';
   h+='<div class="question-track" role="progressbar" aria-label="Question position" aria-valuemin="1" aria-valuemax="'+t.questions.length+'" aria-valuenow="'+i+'"><span style="width:'+(i/t.questions.length*100)+'%"></span></div>';
   h+='<nav class="jumpnav" aria-label="Jump between questions"><div class="jump-list">';
   t.questions.forEach((item,j)=>{const attemptedNow=attempted(pid,item.ref),viewed=!!progress.viewed[key(pid,item.ref)];
@@ -235,7 +212,7 @@ function render(){
     const n=Number(m[2]),t=papers[m[1]].tasks[n-1],idx=Math.min(t.questions.length,Math.max(1,Number(m[3])||1));
     const ref=key(m[1],t.questions[idx-1].ref);
     if(!progress.last||progress.last.paper!==m[1]||progress.last.task!==n||progress.last.ref!==ref){
-      progress.last={paper:m[1],task:n,ref};save();
+      progress.last={paper:m[1],task:n,ref,visitedAt:Date.now()};save();
     }
     h=showTask(m[1],n,idx);
   }
@@ -251,39 +228,31 @@ if(check&&root.contains(check)){
  if(!q)return;
  const k=key(pid,ref),form=formFor(pid,ref),score=formScore(form,progress.responses[k]||{});
  const output=document.getElementById('check-'+idFor(pid,ref));
- if(score.complete){
- progress.checked[k]=Date.now();progress.viewed[k]=Date.now();save();
- const model=root.querySelector('details[data-reveal]');if(model)model.open=true;
-}
+ if(score.complete){progress.checked[k]=Date.now();save();}
  if(output)output.innerHTML=answerFeedback(pid,q);
- updateStatus(pid,q);
  return;
 }
 // Question links use normal hash navigation so Back works on phones and laptops.
 });
 root.addEventListener('change',e=>{
-const el=e.target;
-if(el.matches('[data-task-picker]')){location.hash=el.value;return;}
-if(!el.matches('[data-structured-key]'))return;
+const el=e.target;if(!el.matches('[data-structured-key]'))return;
 const k=el.dataset.structuredKey,part=el.dataset.part;
 if(!progress.responses[k])progress.responses[k]={};
 progress.responses[k][part]=el.type==='checkbox'?(el.checked?'1':'0'):el.value;
 delete progress.checked[k];save();
 const result=el.closest('.structured-exam')?.querySelector('.check-result');
 if(result)result.innerHTML='';
-const pid=k.split(':')[0],q=papers[pid].tasks.flatMap(t=>t.questions).find(q=>key(pid,q.ref)===k);if(q)updateStatus(pid,q);
 });
 root.addEventListener('input',e=>{
 const v=e.target;if(!v.matches('textarea[data-draft]'))return;
 progress.drafts[v.dataset.draft]=v.value;save();
-const k=v.dataset.draft,pid=k.split(':')[0],q=papers[pid].tasks.flatMap(t=>t.questions).find(q=>key(pid,q.ref)===k);if(q)updateStatus(pid,q);
 });
 root.addEventListener('toggle',e=>{
 const d=e.target;if(!d||!d.open||!d.matches)return;
-if(d.matches('details[data-reveal]')){progress.viewed[d.dataset.reveal]=Date.now();save();const k=d.dataset.reveal,pid=k.split(':')[0],q=papers[pid].tasks.flatMap(t=>t.questions).find(q=>key(pid,q.ref)===k);if(q)updateStatus(pid,q);}
+if(d.matches('details[data-reveal]')){progress.viewed[d.dataset.reveal]=Date.now();save();}
 
 },true);
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0);});
 render();
-window.__PAPER_REVIEW_TEST__={papers,progress,render,totalParts,showTask,outline,question,attempted,formScore,answerState};
+window.__PAPER_REVIEW_TEST__={papers,progress,render,totalParts,showTask,outline,question};
 })();

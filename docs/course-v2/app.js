@@ -28,7 +28,17 @@
   function home(){
     const next=byId(state.current)&&!state.completed[state.current]?byId(state.current):modules.find(t=>!state.completed[t.id]);
     const idx=next?Math.min((state.positions&&state.positions[next.id])||0,steps(next)-1):0;
-    let output='<section class="hero"><div class="eyebrow">YOUR REVISION COURSE</div><h1>Understand it.<br>Then use it.</h1><p>Clear explanations, genuine business examples, questions with feedback and independent exam-style practice.</p><div class="hero-actions">'+(next?button((state.started[next.id]?'Continue: ':'Start: ')+next.title,'open',{id:next.id,step:state.started[next.id]?idx:0}):button('Review a topic','open',{id:modules[0].id,step:0}))+'</div></section>';
+    const last=paperSaved().last;
+    const task=last&&PAPER_SECTIONS[last.paper]?.tasks.find(t=>t.n===last.task);
+    const part=task?task.questions.findIndex(q=>last.ref===last.paper+':'+q.ref):-1;
+    const flagged=revisitTopics().length;
+    let suggestion=next?button((state.started[next.id]?'Continue: ':'Start: ')+next.title,'open',{id:next.id,step:idx}):'<a class="btn" href="#/revision">Open Quick Revision</a>';
+    if(task&&(!next||!state.started[next.id]||!last.visitedAt||last.visitedAt>=state.updated)){
+      suggestion='<a class="btn" href="./papers/review.html#/'+esc(last.paper)+'/'+task.n+'/'+(part<0?1:part+1)+'">Resume '+(last.paper==='aat'?'AAT sample':'Acorn mock')+' · Task '+task.n+'</a>';
+    }else if(flagged&&(!next||!state.started[next.id])){
+      suggestion='<a class="btn" href="#/revision/revisit">Revisit flagged topics ('+flagged+')</a>';
+    }
+    let output='<section class="hero"><div class="eyebrow">YOUR REVISION COURSE</div><h1>Business Awareness</h1><p>Suggested next step</p><div class="hero-actions">'+suggestion+'</div></section>';
     output+='<nav class="home-routes" aria-label="Study overview"><a class="revision-tile" href="#/revision"><span><strong>Quick Revision</strong><small>Recap, test yourself and flag topics to revisit.</small></span><span aria-hidden="true">→</span></a>'
       +'<a class="revision-tile" href="./papers/review.html"><span><strong>Exam Papers</strong><small>Practise with the AAT sample and Acorn mock.</small></span><span aria-hidden="true">→</span></a></nav>';
     output+='<div class="section-title"><h2>Choose a topic</h2><p>Five learning outcomes · 15 focused chapters</p></div>';
@@ -61,7 +71,16 @@
     const revisit=checked.filter(t=>state.revisionRatings[t.id]==='revisit').length;
     return checked.length+' of '+topics.length+' reviewed'+(revisit?' · '+revisit+' to revisit':'');
   }
-  function revision(id,area){
+  function revisitTopics(){
+    return modules.filter(t=>state.revisionRatings[t.id]==='revisit');
+  }
+  function revision(id,area,revisit){
+    if(revisit&&!id){
+      const flagged=revisitTopics();
+      const links=flagged.map(t=>revisionLink('revisit/'+t.id,t.title,revisionAreas[t.lo-1][0])).join('');
+      return '<section class="page-narrow revision-page"><a class="link" href="#/revision">← Quick Revision</a><h1>Revisit ('+flagged.length+')</h1>'
+        +(links?'<div class="revision-tiles">'+links+'</div>':'<p>No topics to revisit. Flag a topic after checking your answer to add it here.</p>')+'</section>';
+    }
     if(area){
       const topics=modules.filter(t=>t.lo===area);
       const links=topics.map(t=>revisionLink(t.id,t.title,{confident:'Confident',revisit:'Revisit'}[state.revisionRatings[t.id]]||'To review')).join('');
@@ -70,26 +89,26 @@
     if(!id){
       const started=modules.some(t=>state.revisionRatings[t.id]);
       const next=modules.find(t=>!state.revisionRatings[t.id]);
-      const revisit=modules.find(t=>state.revisionRatings[t.id]==='revisit');
+      const flagged=revisitTopics().length;
       const resume=started&&next?'<a class="btn" href="#/revision/'+esc(next.id)+'">Continue revision</a>':'';
-      const review=revisit?'<a class="btn secondary" href="#/revision/'+esc(revisit.id)+'">Revisit a topic</a>':'';
+      const review=flagged?'<a class="btn secondary" href="#/revision/revisit">Revisit ('+flagged+')</a>':'';
       const areas=revisionAreas.map(([title,description],i)=>revisionLink('area/'+(i+1),title,description+(started?' · '+revisionProgress(modules.filter(t=>t.lo===i+1)):''))).join('');
       return '<section class="page-narrow revision-page"><h1>Quick Revision</h1><p>'+ (started?revisionProgress(modules):'Choose an area to revise.')+'</p><div class="revision-actions">'+resume+review+'</div><div class="revision-tiles">'+areas+'</div></section>';
     }
     const topic=byId(id),card=QUICK_REVISION[id];
     const topics=modules.filter(t=>t.lo===topic.lo);
-    const next=topics[topics.indexOf(topic)+1];
-    const areaHref='#/revision/area/'+topic.lo;
+    const next=revisit?revisitTopics().find(t=>modules.indexOf(t)>modules.indexOf(topic)):topics[topics.indexOf(topic)+1];
+    const areaHref=revisit?'#/revision/revisit':'#/revision/area/'+topic.lo;
     const points=card.remember.map(point=>'<li>'+esc(point)+'</li>').join('');
-    return '<article class="page-narrow revision-page"><a class="link" href="'+areaHref+'">← '+esc(revisionAreas[topic.lo-1][0])+'</a><h1>'+esc(topic.title)+'</h1>'
+    return '<article class="page-narrow revision-page"><a class="link" href="'+areaHref+'">← '+esc(revisit?'Revisit list':revisionAreas[topic.lo-1][0])+'</a><h1>'+esc(topic.title)+'</h1>'
       +'<section><h2>Remember</h2><ul class="learning-points">'+points+'</ul></section>'
       +'<section class="case"><h2>Apply</h2><p>'+esc(card.example)+'</p></section>'
-      +'<section><h2>Test yourself</h2><p>'+esc(card.question)+'</p><details class="case"'+(state.revisionRatings[id]?' open':'')+'><summary>Show answer</summary><p>'+esc(card.answer)+'</p>'
+      +'<section><h2>Test yourself</h2><p>'+esc(card.question)+'</p><details class="case"><summary>Show answer</summary><p>'+esc(card.answer)+'</p>'
       +'<div class="revision-check"><p>How did you do?</p><div class="revision-actions">'
       +'<button type="button" class="btn secondary" data-action="rate-revision" data-id="'+esc(id)+'" data-rating="revisit" aria-pressed="'+(state.revisionRatings[id]==='revisit')+'">Revisit</button>'
       +'<button type="button" class="btn secondary" data-action="rate-revision" data-id="'+esc(id)+'" data-rating="confident" aria-pressed="'+(state.revisionRatings[id]==='confident')+'">Confident</button>'
       +'</div></div></details></section>'
-      +'<div class="revision-actions"><a class="btn" href="'+(next?'#/revision/'+esc(next.id):areaHref)+'">'+(next?'Next topic →':'Back to area')+'</a>'
+      +'<div class="revision-actions"><a class="btn" href="'+(next?'#/revision/'+(revisit?'revisit/':'')+esc(next.id):areaHref)+'">'+(next?'Next topic →':revisit?'Back to revisit list':'Back to area')+'</a>'
       +button('Open the full lesson','open',{id,step:0,secondary:true})+'</div></article>';
   }
   function guide(){
@@ -297,6 +316,8 @@ function shuffle(q,seedText){
     if(hash==='#/guide')return {page:'guide'};
     const revisionMatch=hash.match(/^#\/revision(?:\/([0-9]+\.[0-9]+))?$/);
     if(revisionMatch&&(!revisionMatch[1]||QUICK_REVISION[revisionMatch[1]]))return {page:'revision',id:revisionMatch[1]};
+    const revisitMatch=hash.match(/^#\/revision\/revisit(?:\/([0-9]+\.[0-9]+))?$/);
+    if(revisitMatch&&(!revisitMatch[1]||QUICK_REVISION[revisitMatch[1]]))return {page:'revision',id:revisitMatch[1],revisit:true};
     const revisionArea=hash.match(/^#\/revision\/area\/([1-5])$/);
     if(revisionArea)return {page:'revision',area:Number(revisionArea[1])};
     if(hash==='#/settings')return {page:'settings'};
@@ -305,7 +326,7 @@ function shuffle(q,seedText){
   function draw(){
     const route=readRoute();
     document.title=(route.page==='topic'?byId(route.id).title+' · ':route.page==='revision'?'Quick Revision · ':'')+'AAT Business Awareness | Revision';
-    root.innerHTML=header()+'<main class="shell">'+(notice?'<div class="notice" role="status">'+esc(notice)+'</div>':'')+(route.page==='topic'?chapter():route.page==='guide'?guide():route.page==='settings'?settings():route.page==='revision'?revision(route.id,route.area):home())+'</main>'+footer();
+    root.innerHTML=header()+'<main class="shell">'+(notice?'<div class="notice" role="status">'+esc(notice)+'</div>':'')+(route.page==='topic'?chapter():route.page==='guide'?guide():route.page==='settings'?settings():route.page==='revision'?revision(route.id,route.area,route.revisit):home())+'</main>'+footer();
   }
   function to(hash){if(window.location.hash===hash){draw();window.scrollTo(0,0);}else window.location.hash=hash;}
   function jump(id,step){const t=byId(id);if(!t)return;state.current=id;state.step=Math.max(0,Math.min(Number(step)||0,steps(t)-1));state.started[id]=true;if(!state.positions)state.positions={};state.positions[id]=state.step;save();to('#/topic/'+id+'/'+state.step);}
