@@ -5,7 +5,7 @@
   const root=document.getElementById('app');
   const modules=COURSE.topics;
   const byId=id=>modules.find(t=>t.id===id);
-  const clean=()=>({current:modules[0].id,step:0,completed:{},answers:{},drafts:{},revealed:{},started:{},positions:{},updated:Date.now()});
+  const clean=()=>({current:modules[0].id,step:0,completed:{},answers:{},drafts:{},revealed:{},started:{},positions:{},revisionRatings:{},updated:Date.now()});
   let state=clean();
   try {
     const saved=JSON.parse(localStorage.getItem(KEY)||'null');
@@ -22,13 +22,15 @@
     return '<button type="button" class="btn '+(opts.secondary?'secondary ':'')+(opts.quiet?'quiet ':'')+'" data-action="'+esc(action)+'"'+(opts.id?' data-id="'+esc(opts.id)+'"':'')+(opts.step!==undefined?' data-step="'+esc(opts.step)+'"':'')+(opts.choice!==undefined?' data-choice="'+esc(opts.choice)+'"':'')+(opts.disabled?' disabled':'')+'>'+esc(label)+'</button>';
   }
   function link(url,label){return '<a class="link" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' <span aria-hidden="true">↗</span></a>';}
-  function header(){return '<header class="topbar"><button type="button" class="brand" data-action="home" aria-label="Back to course home"><span class="brand-mark">BA</span><span>AAT Level 3 <small>Business Awareness</small></span></button><nav aria-label="Main navigation">'+button('Course','home',{quiet:true})+button('Revision','revision',{quiet:true})+button('Papers','papers',{quiet:true})+button('Settings','settings',{quiet:true})+'</nav></header>';}
+  function header(){return '<header class="topbar"><button type="button" class="brand" data-action="home" aria-label="Back to home"><span class="brand-mark">BA</span><span>AAT Level 3 <small>Business Awareness</small></span></button><nav aria-label="Main navigation">'+button('Home','home',{quiet:true})+button('Revision','revision',{quiet:true})+button('Papers','papers',{quiet:true})+button('Settings','settings',{quiet:true})+'</nav></header>';}
   function footer(){return '<footer class="foot"><p>Independent revision resource, not endorsed by AAT. Progress is stored on this browser only.</p>'+button('Manage saved data','settings',{quiet:true})+'</footer>';}
   function progress(){const finished=modules.filter(t=>state.completed[t.id]).length;return {finished,percent:Math.round(finished/modules.length*100)};}
   function home(){
     const next=byId(state.current)&&!state.completed[state.current]?byId(state.current):modules.find(t=>!state.completed[t.id]);
     const idx=next?Math.min((state.positions&&state.positions[next.id])||0,steps(next)-1):0;
     let output='<section class="hero"><div class="eyebrow">YOUR REVISION COURSE</div><h1>Understand it.<br>Then use it.</h1><p>Clear explanations, genuine business examples, questions with feedback and independent exam-style practice.</p><div class="hero-actions">'+(next?button((state.started[next.id]?'Continue: ':'Start: ')+next.title,'open',{id:next.id,step:state.started[next.id]?idx:0}):button('Review a topic','open',{id:modules[0].id,step:0}))+'</div></section>';
+    output+='<nav class="home-routes" aria-label="Study overview"><a class="revision-tile" href="#/revision"><span><strong>Quick Revision</strong><small>Recap, test yourself and flag topics to revisit.</small></span><span aria-hidden="true">→</span></a>'
+      +'<a class="revision-tile" href="./papers/review.html"><span><strong>Exam Papers</strong><small>Practise with the AAT sample and Acorn mock.</small></span><span aria-hidden="true">→</span></a></nav>';
     output+='<div class="section-title"><h2>Choose a topic</h2><p>Five learning outcomes · 15 focused chapters</p></div>';
     COURSE.outcomes.forEach((lo,i)=>{
       let ts=modules.filter(t=>t.lo===i+1);
@@ -54,14 +56,25 @@
     return '<a class="revision-tile" href="#/revision/'+esc(path)+'"><span><strong>'+esc(title)+'</strong>'
       +(description?'<small>'+esc(description)+'</small>':'')+'</span><span aria-hidden="true">→</span></a>';
   }
+  function revisionProgress(topics){
+    const checked=topics.filter(t=>state.revisionRatings[t.id]);
+    const revisit=checked.filter(t=>state.revisionRatings[t.id]==='revisit').length;
+    return checked.length+' of '+topics.length+' reviewed'+(revisit?' · '+revisit+' to revisit':'');
+  }
   function revision(id,area){
     if(area){
-      const topics=modules.filter(t=>t.lo===area).map(t=>revisionLink(t.id,t.title)).join('');
-      return '<section class="page-narrow revision-page"><a class="link" href="#/revision">← All revision areas</a><h1>'+esc(revisionAreas[area-1][0])+'</h1><div class="revision-tiles">'+topics+'</div></section>';
+      const topics=modules.filter(t=>t.lo===area);
+      const links=topics.map(t=>revisionLink(t.id,t.title,{confident:'Confident',revisit:'Revisit'}[state.revisionRatings[t.id]]||'To review')).join('');
+      return '<section class="page-narrow revision-page"><a class="link" href="#/revision">← All revision areas</a><h1>'+esc(revisionAreas[area-1][0])+'</h1><p>'+revisionProgress(topics)+'</p><div class="revision-tiles">'+links+'</div></section>';
     }
     if(!id){
-      const areas=revisionAreas.map(([title,description],i)=>revisionLink('area/'+(i+1),title,description)).join('');
-      return '<section class="page-narrow revision-page"><h1>Quick Revision</h1><p>Choose an area to revise.</p><div class="revision-tiles">'+areas+'</div></section>';
+      const started=modules.some(t=>state.revisionRatings[t.id]);
+      const next=modules.find(t=>!state.revisionRatings[t.id]);
+      const revisit=modules.find(t=>state.revisionRatings[t.id]==='revisit');
+      const resume=started&&next?'<a class="btn" href="#/revision/'+esc(next.id)+'">Continue revision</a>':'';
+      const review=revisit?'<a class="btn secondary" href="#/revision/'+esc(revisit.id)+'">Revisit a topic</a>':'';
+      const areas=revisionAreas.map(([title,description],i)=>revisionLink('area/'+(i+1),title,description+(started?' · '+revisionProgress(modules.filter(t=>t.lo===i+1)):''))).join('');
+      return '<section class="page-narrow revision-page"><h1>Quick Revision</h1><p>'+ (started?revisionProgress(modules):'Choose an area to revise.')+'</p><div class="revision-actions">'+resume+review+'</div><div class="revision-tiles">'+areas+'</div></section>';
     }
     const topic=byId(id),card=QUICK_REVISION[id];
     const topics=modules.filter(t=>t.lo===topic.lo);
@@ -71,7 +84,11 @@
     return '<article class="page-narrow revision-page"><a class="link" href="'+areaHref+'">← '+esc(revisionAreas[topic.lo-1][0])+'</a><h1>'+esc(topic.title)+'</h1>'
       +'<section><h2>Remember</h2><ul class="learning-points">'+points+'</ul></section>'
       +'<section class="case"><h2>Apply</h2><p>'+esc(card.example)+'</p></section>'
-      +'<section><h2>Test yourself</h2><p>'+esc(card.question)+'</p><details class="case"><summary>Show answer</summary><p>'+esc(card.answer)+'</p></details></section>'
+      +'<section><h2>Test yourself</h2><p>'+esc(card.question)+'</p><details class="case"'+(state.revisionRatings[id]?' open':'')+'><summary>Show answer</summary><p>'+esc(card.answer)+'</p>'
+      +'<div class="revision-check"><p>How did you do?</p><div class="revision-actions">'
+      +'<button type="button" class="btn secondary" data-action="rate-revision" data-id="'+esc(id)+'" data-rating="revisit" aria-pressed="'+(state.revisionRatings[id]==='revisit')+'">Revisit</button>'
+      +'<button type="button" class="btn secondary" data-action="rate-revision" data-id="'+esc(id)+'" data-rating="confident" aria-pressed="'+(state.revisionRatings[id]==='confident')+'">Confident</button>'
+      +'</div></div></details></section>'
       +'<div class="revision-actions"><a class="btn" href="'+(next?'#/revision/'+esc(next.id):areaHref)+'">'+(next?'Next topic →':'Back to area')+'</a>'
       +button('Open the full lesson','open',{id,step:0,secondary:true})+'</div></article>';
   }
@@ -175,6 +192,7 @@ function shuffle(q,seedText){
     const p=paperSaved(),course=progress();
     let out='<div class="settings-page"><div class="eyebrow">YOUR DATA · THIS DEVICE</div><h1>Saved work and settings</h1><p class="settings-intro">Choose exactly what to clear. Learning and exam-paper responses are kept separately. Nothing will be deleted without your confirmation.</p>';
     out+='<div class="settings-overview"><div><strong>'+course.finished+' of '+modules.length+'</strong><span>teaching chapters completed</span><div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="'+modules.length+'" aria-valuenow="'+course.finished+'" aria-label="Topics completed"><div style="width:'+course.percent+'%"></div></div></div><div><strong>'+Object.keys(p.drafts).filter(k=>(p.drafts[k]||'').trim()).length+' written</strong><span>paper responses saved</span></div></div>';
+    out+='<section class="settings-section"><div class="section-title"><h2>Quick Revision</h2><p>'+revisionProgress(modules)+'</p></div>'+resetButton('Clear revision progress','revision-all')+'</section>';
     out+='<section class="settings-section"><div class="section-title"><h2>Learning course</h2><p>Reset a whole learning outcome, a topic or a single stage.</p></div>'+resetButton('Clear entire learning course','course-all','','all 15 learning chapters');
     COURSE.outcomes.forEach((lo,i)=>{
       const ts=modules.filter(t=>t.lo===i+1);
@@ -236,6 +254,7 @@ function shuffle(q,seedText){
   function scopedClear(scope,id,detail,extra){
     const description={
       'course-all':'all course learning progress and answers',
+      'revision-all':'Quick Revision ratings',
       'course-outcome':'the complete teaching outcome: '+detail,
       'course-topic':'the complete teaching topic: '+detail,
       'course-stage':extra+' work within '+detail,
@@ -246,8 +265,11 @@ function shuffle(q,seedText){
     }[scope];
     if(!description)return;
     if(!window.confirm('Clear ONLY '+description+' on this device? This cannot be undone.'))return;
-    if(scope.startsWith('course')){
-      if(scope==='course-all')state=clean();
+    if(scope==='revision-all'){
+      state.revisionRatings={};
+      save();
+    }else if(scope.startsWith('course')){
+      if(scope==='course-all')state={...clean(),revisionRatings:state.revisionRatings};
       else if(scope==='course-topic')clearCourseTopic(id,'all');
       else if(scope==='course-stage')clearCourseTopic(id,extra);
       else if(scope==='course-outcome')modules.filter(t=>String(t.lo)===id).forEach(t=>clearCourseTopic(t.id,'all'));
@@ -294,6 +316,16 @@ function shuffle(q,seedText){
     if(action==='home')return to('#/');
     if(action==='guide')return to('#/guide');
     if(action==='revision')return to('#/revision');
+    if(action==='rate-revision'&&route.page==='revision'&&route.id===trigger.dataset.id){
+      const rating=trigger.dataset.rating;
+      if(rating!=='confident'&&rating!=='revisit')return;
+      state.revisionRatings[route.id]=rating;
+      const stored=save();
+      if(stored){
+        trigger.parentElement.querySelectorAll('[data-rating]').forEach(option=>option.setAttribute('aria-pressed',String(option===trigger)));
+      }else draw();
+      return;
+    }
     if(action==='settings')return to('#/settings');
     if(action==='clear-saved')return scopedClear(trigger.dataset.scope,trigger.dataset.id,trigger.dataset.detail,trigger.dataset.extra);
     if(action==='papers'){window.location.href='./papers/review.html';return;}
@@ -333,7 +365,7 @@ function shuffle(q,seedText){
     }
     if(action==='reset'){
       if(window.confirm('Delete ALL saved course answers, progress and notes on this device? This cannot be undone.')){
-        state=clean();save();notice='Saved progress has been reset.';return to('#/');
+        state={...clean(),revisionRatings:state.revisionRatings};save();notice='Saved progress has been reset.';return to('#/');
       }
     }
   }
