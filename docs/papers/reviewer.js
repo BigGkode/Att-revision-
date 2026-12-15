@@ -13,7 +13,7 @@ const formFor=(pid,ref)=>PAPER_FORMS[pid]&&PAPER_FORMS[pid][ref];
 const href=(pid,n,q)=>'#/'+pid+'/'+n+(q?'/'+q:'');
 const idFor=(pid,ref)=>'q-'+pid+'-'+ref.replace(/[^a-z0-9]+/gi,'-');
 const resumeIndex=(pid,n)=>{if(!progress.last||progress.last.paper!==pid||progress.last.task!==n)return 1;const t=papers[pid].tasks[n-1];const i=t.questions.findIndex(q=>key(pid,q.ref)===progress.last.ref);return i>=0?i+1:1;};
-const attempted=(pid,ref)=>!!(progress.drafts[key(pid,ref)]||'').trim()||Object.values(progress.responses[key(pid,ref)]||{}).some(v=>v!==''&&v!=='0');
+const attempted=(pid,ref)=>!!(progress.drafts[key(pid,ref)]||'').trim()||hasPaperResponse(pid,ref,progress.responses[key(pid,ref)]);
 const counts=(pid,task)=>({answered:task.questions.filter(q=>attempted(pid,q.ref)).length,reviewed:task.questions.filter(q=>!!progress.viewed[key(pid,q.ref)]).length});
 const back=()=>'<div class="paper-nav"><a class="other" href="#/">← Both paper reviews</a><a class="other" href="../index.html">Back to lessons</a></div>';
 const issueParts=p=>p.tasks.flatMap(t=>t.questions.filter(q=>q.issue).map(q=>({ref:q.ref,issue:q.issue,task:t.n})));
@@ -38,8 +38,7 @@ const p=papers[pid];let h=back()+'<div class="paper-intro"><div class="eyebrow">
 h+='<h2>Choose a task</h2><div class="tasklist">';
 p.tasks.forEach(t=>{const c=counts(pid,t);h+='<a class="task-link" href="'+href(pid,t.n,resumeIndex(pid,t.n))+'"><span class="number">'+t.n+'</span><span class="name">'+esc(t.title)+'<small class="task-saved">'+c.answered+' attempted · '+c.reviewed+' model answers viewed</small></span><span class="points">'+t.marks+' marks · '+t.questions.length+' parts →</span></a>';});
 h+='</div>';
-if(p.pdf)h+='<p><a href="'+esc(p.pdf)+'" target="_blank" rel="noopener noreferrer">Open the original AAT paper and mark scheme ↗</a></p>';
-else h+='<p class="small">For the original Acorn question wording and marked solution tables, use the PDF supplied with this chat; it has not been republished here.</p>';
+if(p.pdf)h+='<p><a href="'+esc(p.pdf)+'" target="_blank" rel="noopener noreferrer">'+(pid==='acorn'?'Open the Acorn mock and published solutions':'Open the original AAT paper and mark scheme')+' ↗</a></p>';
 return h;
 }
 
@@ -96,12 +95,14 @@ function answerControls(pid,q){
  const input=(part,value,type,labelledBy)=>'<input type="'+type+'" data-structured-key="'+esc(k)+'" data-part="'+part+'" name="input-'+esc(qid)+'-'+part+'" value="'+esc(value)+'"'+(labelledBy?' aria-labelledby="'+esc(labelledBy)+'"':'')+(r[String(part)]===String(value)?' checked':'')+'>';
  const choice=(part,value,label,type)=>'<label class="answer-tile">'+input(part,value,type)+'<span>'+esc(label)+'</span></label>';
  let h='<div class="structured-exam" data-form-for="'+esc(k)+'">';
- if(f.type==='truefalse'){
-    const trueId=qid+'-true',falseId=qid+'-false';
-    h+='<table class="tf-table"><caption>Select True or False for each statement.</caption><thead><tr><th scope="col">Statement</th><th scope="col" id="'+esc(trueId)+'">True</th><th scope="col" id="'+esc(falseId)+'">False</th></tr></thead><tbody>';
+ if(f.type==='truefalse'||f.table){
+    const values=f.table?f.choices:['True','False'];
+    const headings=values.map((v,i)=>'<th scope="col" id="'+esc(qid+'-option-'+i)+'">'+esc(v)+'</th>').join('');
+    h+='<table class="tf-table'+(f.table?' stakeholder-table':'')+'"><caption>Select '+esc(values.join(' or '))+' for each '+(f.table?'stakeholder':'statement')+'.</caption><thead><tr><th scope="col">'+(f.table?'Stakeholder':'Statement')+'</th>'+headings+'</tr></thead><tbody>';
     f.rows.forEach((row,i)=>{
       const rowId=qid+'-statement-'+i;
-      h+='<tr><th scope="row" id="'+esc(rowId)+'">'+esc(row.label)+'</th><td><label class="tf-choice">'+input(i,'True','radio',rowId+' '+trueId)+'</label></td><td><label class="tf-choice">'+input(i,'False','radio',rowId+' '+falseId)+'</label></td></tr>';
+      const cells=values.map((v,j)=>'<td><label class="tf-choice">'+input(i,v,'radio',rowId+' '+qid+'-option-'+j)+'</label></td>').join('');
+      h+='<tr><th scope="row" id="'+esc(rowId)+'">'+esc(row.label)+'</th>'+cells+'</tr>';
     });
     h+='</tbody></table>';
  }else if(f.type==='single'){
@@ -168,6 +169,7 @@ function question(pid,t,q,i){
   let h='<section class="question exam-single" id="'+esc(qid)+'" data-question="'+esc(k)+'">';
   h+='<div class="single-question-heading"><div class="question-info"><span class="qref">'+esc(q.ref)+'</span><span>'+q.marks+' '+(q.marks===1?'mark':'marks')+'</span></div><h2>'+esc(shorterPrompts[k]||q.focus)+'</h2></div>';
   h+='<div class="question-body">';
+  if(pid==='acorn'&&q.dataPage)h+='<p><a href="'+esc(source.pdf)+'#page='+q.dataPage+'" target="_blank" rel="noopener noreferrer">Open the full source report · p. '+q.dataPage+' ↗</a></p>';
   if(q.issue){const link=verifyLinks[k];h+='<div class="source-warning"><strong>Answer-key caution</strong><p>'+esc(q.issue)+'</p>'+(link?'<p style="margin-top:8px"><a href="'+esc(link[1])+'" target="_blank" rel="noopener noreferrer">'+esc(link[0])+' ↗</a></p>':'')+'</div>';}
   h+='<div class="work-grid"><div class="response-pane">';
   if(hasForm)h+=answerControls(pid,q);
@@ -178,7 +180,7 @@ function question(pid,t,q,i){
   h+='</div></details>';
   h+='</div></div>';
   h+='<div class="question-foot"><div class="qsource">';
-  if(source.pdf){h+='<a href="'+esc(source.pdf)+'#page='+q.page+'" target="_blank" rel="noopener noreferrer">Original question ↗</a>'+(q.dataPage?'<a href="'+esc(source.pdf)+'#page='+q.dataPage+'" target="_blank" rel="noopener noreferrer">Source data ↗</a>':'')+'<a href="'+esc(source.pdf)+'#page='+q.scheme+'" target="_blank" rel="noopener noreferrer">Published key ↗</a>';}
+  if(source.pdf){h+='<a href="'+esc(source.pdf)+'#page='+q.page+'" target="_blank" rel="noopener noreferrer">Original question ↗</a>'+(q.dataPage&&pid!=='acorn'?'<a href="'+esc(source.pdf)+'#page='+q.dataPage+'" target="_blank" rel="noopener noreferrer">Source data ↗</a>':'')+'<a href="'+esc(source.pdf)+'#page='+q.scheme+'" target="_blank" rel="noopener noreferrer">Published key ↗</a>';}
   else h+='<span>Acorn mock · Question p. '+q.page+' · Solution p. '+q.scheme+'</span>';
   h+='</div>';
   if(q.lesson)h+='<a class="lesson-link" href="../index.html#/topic/'+esc(q.lesson)+'/0">Review topic '+esc(q.lesson)+' →</a>';

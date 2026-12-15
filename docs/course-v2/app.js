@@ -205,7 +205,7 @@ function shuffle(q,seedText){
   }
   function paperAttempted(p,id,ref){
     const k=id+':'+ref;
-    return !!(p.drafts[k]||'').trim()||Object.values(p.responses[k]||{}).some(v=>v!==''&&v!=='0')||!!p.viewed[k];
+    return !!(p.drafts[k]||'').trim()||hasPaperResponse(id,ref,p.responses[k])||!!p.viewed[k];
   }
   function settings(){
     const p=paperSaved(),course=progress();
